@@ -1563,7 +1563,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       db.doc('assets/main').onSnapshot(function (s) { RAW.assets = s.exists ? s.data() : {}; if (S.view === 'tai-san') render(); }, onErr);
       db.doc('meta/summary').onSnapshot(function (s) {
         RAW.sum = s.exists ? s.data() : {};
-        if (!cur && monthIds().length) { clearTimeout(slowTimer); S.range = monthIds().indexOf(todayId()) >= 0; showMonth(pickMonth()); } else refresh();
+        if (!cur && monthIds().length) { clearTimeout(slowTimer); S.range = false; showMonth(pickMonth()); /* mở app ở tháng hiện tại; 30 ngày gần nhất chỉ bật khi bấm vào nhãn tháng */ } else refresh();
       }, onErr);
     }, function () { clearTimeout(slowTimer); status = 'nodb'; render(); });
   }
