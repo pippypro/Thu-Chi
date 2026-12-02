@@ -46,7 +46,8 @@
   /* màu thanh trình duyệt đi theo nền app, kể cả khi đổi sáng/tối trong Thiết lập */
   function syncBar() {
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m && document.body) m.setAttribute('content', getComputedStyle(document.body).backgroundColor);
+    var c = getComputedStyle(document.documentElement).getPropertyValue('--tile').trim();
+    if (m && c) m.setAttribute('content', c);
   }
   try { new MutationObserver(syncBar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBar); } catch (e) {}
@@ -411,8 +412,10 @@ td .linkbtn { margin-left: 8px; }
 .space-badge { position: fixed; z-index: 40; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--py); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-pill); pointer-events: none; }
 /* điện thoại: nằm trong khoảng trống của thanh trên cùng, giữa mũi tên tháng sau và nút Thiết lập */
 @media (max-width: 600px) { .space-badge { bottom: auto; right: 66px; top: calc(16px + env(safe-area-inset-top, 0px)); } }
-/* nền của cả trang theo giao diện sáng/tối, để các vùng Safari tự tô (thanh trạng thái, mép dưới) cùng màu với app */
-html { background: var(--bg); }
+/* nền của cả trang theo giao diện sáng/tối, để các vùng Safari tự tô (thanh trạng thái, mép dưới) cùng màu với app.
+   Dùng màu của thanh trên cùng và thanh tab (--tile) để hai thanh liền với vùng của Safari; thân trang vẫn giữ nền --bg và phủ kín màn hình. */
+html { background: var(--tile); }
+body { min-height: 100vh; min-height: 100dvh; }
 .acct { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .acct span { color: var(--ink2); font-size: calc(14px * var(--fs)); overflow-wrap: anywhere; min-width: 0; }
 </style>
