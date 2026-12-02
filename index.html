@@ -1085,7 +1085,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   /* ---------- ghi vào kho: mỗi document một hàng đợi, chỉ ghi phần thay đổi ---------- */
   function fail(e) { toast(e && e.code === 'invalid_argument' ? 'Tài khoản này chưa có quyền sửa dữ liệu.' : e && e.code === 'quota_exceeded' ? 'Đã hết hạn mức miễn phí của hôm nay, chưa lưu được.' : 'Chưa lưu được, hãy thử lại.'); }
   function write(path, kind, data) {
-    var p = (Q[path] || Promise.resolve()).then(function () { return kind === 'set' ? db.doc(path).set(data) : kind === 'delete' ? db.doc(path)['delete']() : db.doc(path).update(data); });
+    var p = (Q[path] || Promise.resolve()).then(function () { return kind === 'set' ? db.doc(path).set(data) : kind === 'create' ? db.doc(path).create(data) : kind === 'delete' ? db.doc(path)['delete']() : db.doc(path).update(data); });
     Q[path] = p.catch(function () {});
     p.catch(fail);
     return p;
@@ -1309,7 +1309,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     D.alloc.forEach(function (a) { doc.alloc[a.id] = { label: a.label, amt: a.amt, expr: a.expr, o: a.o }; });
     D.cards.forEach(function (c) { doc.cards[c.id] = { prev: c.prev + (T.byPay[c.id] || 0) + c.adj - c.paid, paid: 0, adj: 0 }; });
     closeSheet();
-    write('months/' + nx, 'set', doc).then(function () {
+    write('months/' + nx, 'create', doc).then(function () {
       return write('meta/summary', 'update', wrap('months', nx, { shp: 0, income: Math.round(T.income), n: 0 }));
     }).then(function () { toast('Đã tạo ' + monthName(nx).toLowerCase()); showMonth(nx); }, function () {});
   }
@@ -1657,7 +1657,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
    Dữ liệu nằm dưới spaces/<khu>/...: khu "main" là sổ thật, "test" (mở bằng ?space=test) là khu thử. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, deleteField } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, deleteField, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const T = window.__ttc;
 const app = initializeApp({"apiKey": "AIzaSyCfy_XhudWJN14cnhHOoRGLbqvY8MoHeXo", "authDomain": "thu-chi-gia-dinh-24a86.firebaseapp.com", "projectId": "thu-chi-gia-dinh-24a86", "storageBucket": "thu-chi-gia-dinh-24a86.firebasestorage.app", "messagingSenderId": "1034989080906", "appId": "1:1034989080906:web:a7fbea02737806f0bc71b3"});
@@ -1698,14 +1698,64 @@ function forSet(v) {
   return o;
 }
 
+/* ---------- chống ghi đè khi hai thiết bị cùng nhập ----------
+   1. Tổng của từng tháng (meta/summary) không lấy con số app tính từ dữ liệu đang có trên máy (có thể đã cũ),
+      mà được tính lại từ chính document tháng trên máy chủ, trong một transaction: nếu tháng đó vừa bị
+      thiết bị khác sửa thì Firestore tự chạy lại, nên tổng luôn khớp với các khoản chi.
+   2. Tạo tháng mới (create) chỉ ghi khi tháng chưa tồn tại: người tạo sau không xoá mất tháng người kia vừa tạo. */
+const pending = {};
+function track(path, p) {
+  const q = p.then(() => {}, () => {});
+  pending[path] = q;
+  q.then(() => { if (pending[path] === q) delete pending[path]; });
+  return p;
+}
+function monthTotals(m) {
+  let shp = 0, income = 0, n = 0;
+  const tx = (m && m.tx) || {}, inc = (m && m.income) || {};
+  for (const k of Object.keys(tx)) {
+    const t = tx[k]; if (!t) continue;
+    n++;
+    const who = t.who || 'none';
+    if (who !== 'other' && who !== 'none') shp += +t.amt || 0;
+  }
+  for (const k of Object.keys(inc)) if (inc[k]) income += +inc[k].amt || 0;
+  return { shp: Math.round(shp), income: Math.round(income), n: n };
+}
+function recountMonth(id) {
+  /* chờ các lần ghi của chính máy này vào tháng đó lên tới máy chủ rồi mới đọc lại */
+  return Promise.resolve(pending['months/' + id]).then(() => runTransaction(fs, async (tx) => {
+    const s = await tx.get(ref('months/' + id));
+    if (!s.exists()) return;
+    tx.set(ref('meta/summary'), { months: { [id]: monthTotals(s.data()) } }, { merge: true });
+  }));
+}
+function updateSummary(data) {
+  const months = isMap(data.months) ? data.months : {}, rest = Object.assign({}, data), other = {}, jobs = [];
+  delete rest.months;
+  for (const id of Object.keys(months)) {
+    if (isMap(months[id])) jobs.push(recountMonth(id)); else other[id] = months[id];
+  }
+  if (Object.keys(other).length) rest.months = other;
+  const d = forMerge(rest);
+  if (d !== undefined) jobs.push(setDoc(ref('meta/summary'), d, { merge: true }));
+  return Promise.all(jobs).then(() => {});
+}
+
 const db = {
   doc(path) {
     const r = ref(path);
+    const bad = (e) => { throw mapErr(e); };
     return {
-      get: () => getDoc(r).then(wrapSnap, (e) => { throw mapErr(e); }),
-      set: (data) => setDoc(r, forSet(data)).catch((e) => { throw mapErr(e); }),
-      update: (data) => { const d = forMerge(data); return d === undefined ? Promise.resolve() : setDoc(r, d, { merge: true }).catch((e) => { throw mapErr(e); }); },
-      'delete': () => deleteDoc(r).catch((e) => { throw mapErr(e); }),
+      get: () => getDoc(r).then(wrapSnap, bad),
+      set: (data) => track(path, setDoc(r, forSet(data))).catch(bad),
+      create: (data) => track(path, runTransaction(fs, async (tx) => { const s = await tx.get(r); if (!s.exists()) tx.set(r, forSet(data)); })).catch(bad),
+      update: (data) => {
+        if (path === 'meta/summary') return updateSummary(data).catch(bad);
+        const d = forMerge(data);
+        return d === undefined ? Promise.resolve() : track(path, setDoc(r, d, { merge: true })).catch(bad);
+      },
+      'delete': () => track(path, deleteDoc(r)).catch(bad),
       onSnapshot: (next, error) => onSnapshot(r, (s) => next(wrapSnap(s)), (e) => {
         if (e && e.code === 'permission-denied') T.gate('denied', auth.currentUser && auth.currentUser.email);
         if (error) error(mapErr(e));
