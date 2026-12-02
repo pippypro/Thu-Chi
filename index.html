@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><style>body{margin:0}</style></head><body>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#FFFFFF"><style>body{margin:0}</style></head><body>
 <script>
 /* Chạy trước app gốc: dựng window.claude.use để app chờ tới khi đăng nhập xong, và điều khiển màn hình đăng nhập. */
 (function () {
@@ -43,7 +43,14 @@
     else if (t.id === 'gateReload') location.reload();
     else if (T.signOut) T.signOut();
   });
-  document.addEventListener('DOMContentLoaded', function () { if (T.space === 'test') el('spaceBadge').hidden = false; });
+  /* màu thanh trình duyệt đi theo nền app, kể cả khi đổi sáng/tối trong Thiết lập */
+  function syncBar() {
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m && document.body) m.setAttribute('content', getComputedStyle(document.body).backgroundColor);
+  }
+  try { new MutationObserver(syncBar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBar); } catch (e) {}
+  document.addEventListener('DOMContentLoaded', function () { if (T.space === 'test') el('spaceBadge').hidden = false; syncBar(); });
 })();
 </script>
 <title>Tổng Thu Chi</title>
@@ -402,7 +409,10 @@ td .linkbtn { margin-left: 8px; }
 .gate .btn { margin-top: 12px; gap: 10px; }
 .gate .btn svg { width: 18px; height: 18px; background: #fff; border-radius: 50%; padding: 2px; box-sizing: content-box; }
 .space-badge { position: fixed; z-index: 40; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--py); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-pill); pointer-events: none; }
-@media (max-width: 600px) { .space-badge { bottom: auto; top: calc(6px + env(safe-area-inset-top, 0px)); right: 50%; transform: translateX(50%); } }
+/* điện thoại: nằm trong khoảng trống của thanh trên cùng, giữa mũi tên tháng sau và nút Thiết lập */
+@media (max-width: 600px) { .space-badge { bottom: auto; right: 66px; top: calc(16px + env(safe-area-inset-top, 0px)); } }
+/* nền của cả trang theo giao diện sáng/tối, để các vùng Safari tự tô (thanh trạng thái, mép dưới) cùng màu với app */
+html { background: var(--bg); }
 .acct { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .acct span { color: var(--ink2); font-size: calc(14px * var(--fs)); overflow-wrap: anywhere; min-width: 0; }
 </style>
