@@ -155,8 +155,9 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .gtop { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0 14px; }
 .gtop .sub { margin: 0; flex: 1 1 200px; }
 /* khung giao dịch: lề trên và dưới bằng nhau (4px của khung + 12px của dòng), gọn hơn tile thường */
-.tile.txt { padding: 10px 22px; } /* nội dung cách mép khung 22px ở cả bốn phía: trên dưới = 10px của khung + 12px của dòng */
-.row.txr, .txt .rows > .row.txr:first-child { padding: 12px 0; }
+.tile.txt { padding: 5px 18px; border-radius: 18px; } /* nội dung cách mép khung 22px ở cả bốn phía: trên dưới = 10px của khung + 12px của dòng */
+.row.txr, .txt .rows > .row.txr:first-child { padding: 7px 0; }
+.txr .nm, .txr .amt { font-size: calc(15px * var(--fs)); }
 .one { display: flex; align-items: center; gap: 8px; }
 .one .nm { flex: 0 1 auto; min-width: 4ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .one .mini { flex: 1 1 0; min-width: 0; font-size: calc(12px * var(--fs)); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -240,7 +241,7 @@ button.row:hover .t { color: var(--link); }
 .jar .line { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .jar .line .n { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .jar .line .v { font-size: calc(14px * var(--fs)); color: var(--ink2); white-space: nowrap; }
-.day { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: calc(14px * var(--fs)); color: var(--ink2); padding: 20px 4px 8px; }
+.day { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: calc(14px * var(--fs)); color: var(--ink2); padding: 12px 4px 6px; }
 .day b { color: var(--ink); font-weight: 600; }
 
 /* bộ lọc */
@@ -738,11 +739,11 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var tagCap = (window.matchMedia && window.matchMedia('(max-width: 600px)').matches) ? 72 : 96, payW = {};
     list.forEach(function (t) {
       if (payW[t.pay] == null) payW[t.pay] = Math.min(textW(payName(t.pay), 9) + 13, tagCap);
-      TA_W = Math.max(TA_W, payW[t.pay] + 5 + textW(bare(t.amt), 17) + 1);
+      TA_W = Math.max(TA_W, payW[t.pay] + 5 + textW(bare(t.amt), 15) + 1);
     });
     if (!V.tx.length) return '<p class="note">' + (V.range ? '30 ngày gần nhất chưa có khoản chi nào.' : 'Tháng này chưa có khoản chi nào.') + '</p>';
     var on = S.who || S.jar || S.pay || S.day || q;
-    var head = '<p class="sub num" style="padding:0 4px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between"><span>' + (S.day ? dayLabelK(S.day) + ': ' : '') + list.length + ' khoản, tổng ' + vnd(sum(list, function (t) { return t.amt; })) + '</span>' + (on ? '<button type="button" class="linkbtn" data-act="clear-filters">Xoá bộ lọc</button>' : '') + '</p>';
+    var head = '<p class="sub num" style="padding:0 4px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between"><span>' + (S.day ? dayLabelK(S.day) + ': ' : '') + list.length + ' khoản, tổng ' + vnd(sum(list, function (t) { return t.amt; })) + '</span>' + '<span style="display:flex;gap:14px">' + (on ? '<button type="button" class="linkbtn" data-act="clear-filters">Xoá bộ lọc</button>' : '') + '<button type="button" class="linkbtn" data-act="toggle-filters" aria-expanded="' + (S.filt ? 'true' : 'false') + '">' + (S.filt ? 'Ẩn tìm và lọc' : 'Tìm và lọc') + '</button></span></p>';
     if (!list.length) return head + '<p class="note" style="margin-top:12px">Không có khoản nào khớp bộ lọc.</p>';
     if (S.sort === 'amt') {
       list.sort(function (a, b) { return b.amt - a.amt; });
@@ -762,7 +763,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     /* tóm tắt của kỳ đang xem (tháng hoặc 30 ngày): tổng sinh hoạt phí và số đã quẹt ở từng thẻ credit, không đổi theo bộ lọc */
     var TV = totalsV(), cards = pays(true).filter(function (p) { return p.card && (!p.off || TV.byPay[p.id]); });
     function stat(k, v) { return '<div class="stat"><div class="k">' + k + '</div><div class="v num">' + v + '</div></div>'; }
-    return '<div class="pagehead end"><button type="button" class="linkbtn" data-act="toggle-filters" aria-expanded="' + (S.filt ? 'true' : 'false') + '">' + (S.filt ? 'Ẩn tìm và lọc' : 'Tìm và lọc') + '</button></div>' +
+    return '' +
       '<section class="tile txsum"><div class="stats">' + stat('Sinh hoạt phí', vnd(TV.shp)) + cards.map(function (p) { return stat(dot('pays', p.id) + esc(p.name), vnd(TV.byPay[p.id] || 0)); }).join('') + '</div></section>' + (!S.filt ? '' :
       '<div class="filters"><input class="field" type="text" id="fQ" placeholder="Tìm theo nội dung" value="' + esc(S.q) + '" aria-label="Tìm theo nội dung">' +
       '<select class="field" id="fWho" aria-label="Lọc theo người tiêu">' + opt('', 'Mọi người tiêu', S.who) + who.map(function (k) { return opt(k[0], k[1], S.who); }).join('') + '</select>' +
