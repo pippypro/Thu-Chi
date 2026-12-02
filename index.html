@@ -196,11 +196,18 @@ h2 { font-size: calc(19px * var(--fs)); font-weight: 600; line-height: 1.25; let
 .sub { font-size: calc(14px * var(--fs)); color: var(--ink2); margin-top: 4px; }
 .sub b, .warn { color: var(--warn); font-weight: 600; }
 .pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 4px 8px; }
+.pagehead.end { justify-content: flex-end; padding-top: 0; } /* trang không có tiêu đề: chỉ còn các nút, dồn về bên phải */
 
 .meter { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; margin-top: 14px; }
 .meter i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
 .meter i.over { background: var(--warn); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px 20px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+/* ô tóm tắt ở đầu Giao dịch: cùng kiểu lưới với Tổng quan nhưng nhỏ hơn, các ô thẳng hàng */
+.tile.txsum { padding: 12px 20px; border-radius: 20px; }
+.txsum .stats { margin-top: 0; padding-top: 0; border-top: 0; gap: 8px 16px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.txsum .stat .k { font-size: calc(11px * var(--fs)); }
+.txsum .stat .v { font-size: calc(15px * var(--fs)); }
+.txsum .dot { width: 8px; height: 8px; margin-right: 5px; }
 .stat .k { font-size: calc(12px * var(--fs)); color: var(--ink2); }
 .stat .v { font-size: calc(19px * var(--fs)); font-weight: 600; letter-spacing: -0.01em; }
 
@@ -478,7 +485,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     ['tong-quan', 'Tổng quan', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
     ['giao-dich', 'Giao dịch', '<path d="M4 6h16M4 12h16M4 18h10"/>'],
     ['hu', 'Hũ', '<path d="M7 4h10M8 4v3l-2 3v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9l-2-3V4"/>'],
-    ['thu-the', 'Thu & thẻ', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'],
+    ['thu-the', 'Thu nhập', '<path d="M12 4v10M8 10l4 4 4-4M4 19h16"/>'],
     ['tai-san', 'Tài sản', '<path d="M3 10l9-6 9 6M5 10v9M19 10v9M9 19v-6h6v6M3 19h18"/>']
   ];
   var S = { view: 'tong-quan', q: '', who: '', jar: '', pay: '', day: null, sort: 'date', editTx: null, editJar: null, editItem: null, editCard: null, delArmed: false };
@@ -689,6 +696,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       : '<section class="tile"><p class="eyebrow">Sinh hoạt phí tháng ' + D.month.m + '</p><p class="big num">' + vnd(T.shp) + '</p><p class="sub num">' +
         (T.budget > 0 ? 'Budget ' + vnd(T.budget) + '. ' + (over > 0 ? '<b>Vượt ' + vnd(over) + '</b>' : 'Còn ' + vnd(-over)) : 'Tháng này chưa đặt budget cho các hũ') + '</p>' + meter(T.shp, T.budget) +
         '<div class="stats">' + stat('Tổng thu', vnd(T.income)) + stat('Quẹt thẻ tháng này', vnd(credit)) + stat('Tiền mặt / CK', vnd(cash)) + stat('Trung bình mỗi ngày', vnd(T.shp / D.month.days)) + '</div></section>';
+    var cardHtml = cardTiles(T);
     return hero + pieTile + '<div class="grid two-col">' +
       '<section class="tile"><div class="tile-head"><h2>Chi theo ngày</h2><span class="eyebrow">Chỉ tính sinh hoạt phí</span></div><div class="readout">' + readoutHtml('day', top, dayLabelK(top), TV.byDay[top] || 0) + '</div><div class="chart">' + cols + '</div><div class="axis num">' + axis + '</div></section>' +
       '<section class="tile"><div class="tile-head"><h2>12 tháng gần đây</h2><span class="eyebrow">' + (pyLine ? '<i class="pyk"></i>Năm trước' : 'Sinh hoạt phí') + '</span></div><div class="readout">' + readoutHtml('month', cur, monthName(cur), T.shp, pyNow) + '</div><div class="chart">' +
@@ -698,7 +706,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       '<div class="split">' + ppl.map(function (p, i) { return '<i style="width:' + pct(TV.byWho[p.id] || 0, TV.shp) + '%;background:' + (hexOf('people', p.id) || shades[i % 4]) + '"></i>'; }).join('') + '</div>' +
       '<div class="rows" style="margin-top:16px">' + ppl.map(function (p) { return whoRow(p.id, p.name, pct(TV.byWho[p.id] || 0, TV.shp).toFixed(0) + '% sinh hoạt phí'); }).join('') +
       whoRow('other', 'Trả hộ người khác', 'Không tính vào sinh hoạt phí') + whoRow('none', 'Ngoài sinh hoạt phí', 'Hoàn tiền, tạm ứng, khoản lớn') + '</div></section>' +
-      '</div>';
+      '</div>' + (cardHtml ? '<div class="pagehead">' + monthTag() + '<h2>Thẻ credit</h2></div><div class="grid two-col">' + cardHtml + '</div>' : '');
   }
 
   /* một dòng giao dịch: nội dung, cạnh đó là người tiêu và PTTT chữ nhỏ (dài thì cắt bằng dấu ...), bên phải là số tiền */
@@ -751,12 +759,16 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   function viewTx() {
     var who = people(true).map(function (p) { return [p.id, p.name]; }).concat([['other', 'Trả hộ'], ['none', 'Ngoài sinh hoạt phí']]);
     var pm = pays(true).map(function (p) { return [p.id, p.name]; }).concat([['na', 'Chưa ghi']]);
-    return '<div class="pagehead"><h1>Giao dịch</h1></div>' +
+    /* tóm tắt của kỳ đang xem (tháng hoặc 30 ngày): tổng sinh hoạt phí và số đã quẹt ở từng thẻ credit, không đổi theo bộ lọc */
+    var TV = totalsV(), cards = pays(true).filter(function (p) { return p.card && (!p.off || TV.byPay[p.id]); });
+    function stat(k, v) { return '<div class="stat"><div class="k">' + k + '</div><div class="v num">' + v + '</div></div>'; }
+    return '<div class="pagehead end"><button type="button" class="linkbtn" data-act="toggle-filters" aria-expanded="' + (S.filt ? 'true' : 'false') + '">' + (S.filt ? 'Ẩn tìm và lọc' : 'Tìm và lọc') + '</button></div>' +
+      '<section class="tile txsum"><div class="stats">' + stat('Sinh hoạt phí', vnd(TV.shp)) + cards.map(function (p) { return stat(dot('pays', p.id) + esc(p.name), vnd(TV.byPay[p.id] || 0)); }).join('') + '</div></section>' + (!S.filt ? '' :
       '<div class="filters"><input class="field" type="text" id="fQ" placeholder="Tìm theo nội dung" value="' + esc(S.q) + '" aria-label="Tìm theo nội dung">' +
       '<select class="field" id="fWho" aria-label="Lọc theo người tiêu">' + opt('', 'Mọi người tiêu', S.who) + who.map(function (k) { return opt(k[0], k[1], S.who); }).join('') + '</select>' +
       '<select class="field" id="fJar" aria-label="Lọc theo hũ">' + opt('', 'Mọi hũ', S.jar) + V.jars.map(function (j) { return opt(j.id, j.name, S.jar); }).join('') + '</select>' +
       '<select class="field" id="fPay" aria-label="Lọc theo PTTT">' + opt('', 'Mọi PTTT', S.pay) + pm.map(function (k) { return opt(k[0], k[1], S.pay); }).join('') + '</select>' +
-      '<select class="field" id="fSort" aria-label="Sắp xếp">' + opt('date', 'Xếp theo ngày', S.sort) + opt('amt', 'Số tiền lớn nhất trước', S.sort) + '</select></div>' +
+      '<select class="field" id="fSort" aria-label="Sắp xếp">' + opt('date', 'Xếp theo ngày', S.sort) + opt('amt', 'Số tiền lớn nhất trước', S.sort) + '</select></div>') +
       '<div id="txList">' + txListHtml() + '</div>';
   }
 
@@ -773,7 +785,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       '<section class="tile"><div class="tile-head"><h2>Người tiêu</h2>' + addBtn('person', 'Thêm người tiêu') + '</div><div class="rows">' +
       people(true).map(function (p) { return row('person', p, p.off ? 'Đang ẩn khỏi bảng nhập' : 'Hiện trong bảng nhập khoản chi'); }).join('') + '</div></section>' +
       '<section class="tile"><div class="tile-head"><h2>Phương thức thanh toán</h2>' + addBtn('pay', 'Thêm') + '</div><div class="rows">' +
-      pays(true).map(function (p) { return row('pay', p, (p.card ? 'Thẻ credit, có theo dõi dư nợ ở tab Thu & thẻ' : 'Tiền mặt hoặc chuyển khoản') + (p.off ? '. Đang ẩn' : '')); }).join('') + '</div></section>' +
+      pays(true).map(function (p) { return row('pay', p, (p.card ? 'Thẻ credit, có theo dõi dư nợ ở Tổng quan' : 'Tiền mặt hoặc chuyển khoản') + (p.off ? '. Đang ẩn' : '')); }).join('') + '</div></section>' +
       '<section class="tile"><div class="tile-head"><h2>Hũ chi tiêu</h2><button type="button" class="linkbtn" data-act="add-jar">Thêm hũ</button></div><div class="rows">' +
       (all.length ? all.map(function (j) {
         var inM = D ? byId(D.jars, j.id) : null;
@@ -786,7 +798,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       '<div class="row"><span class="main"><span class="t">Ngoài sinh hoạt phí</span><span class="m">Hoàn tiền, tạm ứng, khoản lớn dùng quỹ riêng. Vẫn tính vào dư nợ thẻ.</span></span></div></div>' +
       '</section>' +
       '<section class="tile"><div class="tile-head"><h2>Các phần khác</h2></div><div class="rows">' +
-      '<button type="button" class="row" data-go="thu-the"><span class="main"><span class="t">Thu nhập, phân bổ, dư nợ thẻ</span><span class="m">Sửa theo từng tháng ở tab Thu & thẻ.</span></span></button>' +
+      '<button type="button" class="row" data-go="thu-the"><span class="main"><span class="t">Thu nhập và phân bổ</span><span class="m">Sửa theo từng tháng ở tab Thu nhập.</span></span></button>' +
       '<button type="button" class="row" data-go="hu"><span class="main"><span class="t">Budget từng hũ</span><span class="m">Sửa theo từng tháng ở tab Hũ.</span></span></button>' +
       '<button type="button" class="row" data-act="edit-asset" data-type="cfg" data-id="cfg"><span class="main"><span class="t">Tài sản</span><span class="m">Giá vàng tạm tính và mục tiêu tiết kiệm. Nhóm tài sản thêm, đổi tên, xoá ở tab Tài sản.</span></span></button></div></section>' +
       (function () {
@@ -799,16 +811,16 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
 
   function viewJars() {
     var T = totals(), un = sum(D.tx.filter(function (t) { return isShp(t) && !t.jar; }), function (t) { return t.amt; });
-    return '<div class="pagehead">' + monthTag() + '<h1>Hũ chi tiêu</h1><button type="button" class="btn ghost sm" data-act="add-jar">Thêm hũ</button></div>' +
+    return '<div class="pagehead end">' + monthTag() + '<button type="button" class="btn ghost sm" data-act="add-jar">Thêm hũ</button></div>' +
       '<section class="tile"><p class="eyebrow">Đã chi trên tổng budget</p><p class="big num">' + vnd(T.shp) + '</p><p class="sub num">' + (T.budget > 0 ? 'Budget ' + vnd(T.budget) + ' cho ' + D.jars.length + ' hũ' : 'Tháng này chưa đặt budget') + (un ? '. Chưa chọn hũ: ' + vnd(un) : '') + '</p>' + meter(T.shp, T.budget) + '</section>' +
       '<section class="tile"><div class="tile-head"><h2>Từng hũ</h2></div><div class="rows">' +
       (D.jars.length ? D.jars.map(function (j) { return jarRow(j, T, true); }).join('') : '<p class="sub">Chưa có hũ nào.</p>') + '</div></section>';
   }
 
   function itemRow(kind, i) { return '<button type="button" class="row" data-act="edit-item" data-kind="' + kind + '" data-id="' + esc(i.id) + '"><span class="main"><span class="t">' + esc(i.label || 'Chưa đặt tên') + '</span>' + (i.m ? '<span class="m num">' + i.m + '</span>' : '') + '</span><span class="amt num">' + vnd(i.amt) + '</span></button>'; }
-  function viewMoney() {
-    var T = totals(), alloc = sum(D.alloc, function (a) { return a.amt; }), rest = T.income - alloc;
-    var cards = D.cards.map(function (c) {
+  /* các thẻ credit của tháng đang chọn: dư nợ, tiêu trong tháng, đã thanh toán */
+  function cardTiles(T) {
+    return D.cards.map(function (c) {
       var spent = (T.byPay[c.id] || 0) + c.adj, bal = c.prev + spent - c.paid, due = c.prev - c.paid;
       return '<section class="tile"><div class="tile-head"><p class="eyebrow">' + dot('pays', c.id) + esc(c.name) + '</p><button type="button" class="linkbtn" data-act="edit-card" data-id="' + c.id + '">Sửa</button></div><p class="big num" style="font-size:calc(32px * var(--fs))">' + vnd(bal) + '</p><p class="sub">Dư nợ hiện tại</p>' +
         '<div class="rows" style="margin-top:16px"><div class="row"><span class="main"><span class="t">Dư nợ tháng trước</span></span><span class="amt num">' + vnd(c.prev) + '</span></div>' +
@@ -816,17 +828,19 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
         '<div class="row"><span class="main"><span class="t">Đã thanh toán</span></span><span class="amt num">' + vnd(c.paid) + '</span></div>' +
         '<div class="row"><span class="main"><span class="t">Kỳ trước còn phải trả</span></span><span class="amt num' + (due > 0 ? ' warn' : '') + '">' + vnd(Math.max(0, due)) + '</span></div></div></section>';
     }).join('');
+  }
+  function viewMoney() {
+    var T = totals(), alloc = sum(D.alloc, function (a) { return a.amt; }), rest = T.income - alloc;
     var shades = ['var(--ink)', 'var(--ink2)', 'var(--bar)'];
     function share(a) { return (T.income ? (a / T.income * 100).toFixed(1).replace('.', ',') : '0') + '% tổng thu'; }
-    return '<div class="pagehead">' + monthTag() + '<h1>Thu nhập và thẻ</h1></div>' +
+    return (monthTag() ? '<div class="pagehead">' + monthTag() + '</div>' : '') +
       '<div class="grid two-col">' +
       '<section class="tile"><div class="tile-head"><p class="eyebrow">Tổng thu tháng ' + D.month.m + '</p><button type="button" class="linkbtn" data-act="add-item" data-kind="income">Thêm khoản thu</button></div><p class="big num">' + vnd(T.income) + '</p><div class="rows" style="margin-top:20px">' +
       (D.income.length ? D.income.map(function (i) { return itemRow('income', i); }).join('') : '<p class="sub">Chưa ghi khoản thu nào.</p>') + '</div></section>' +
       '<section class="tile"><div class="tile-head"><h2>Phân bổ thu nhập</h2><button type="button" class="linkbtn" data-act="add-item" data-kind="alloc">Thêm mục</button></div><div class="split">' +
       D.alloc.map(function (a, i) { return '<i style="width:' + pct(a.amt, T.income) + '%;background:' + shades[i % 3] + '"></i>'; }).join('') + '<i style="width:' + pct(rest, T.income) + '%;background:var(--accent)"></i></div>' +
       '<div class="rows" style="margin-top:16px">' + D.alloc.map(function (a) { return itemRow('alloc', { id: a.id, label: a.label, amt: a.amt, m: share(a.amt) }); }).join('') +
-      '<div class="row"><span class="main"><span class="t">Sinh hoạt phí K+L và Sushi</span><span class="m num">' + share(rest) + ', phần còn lại sau phân bổ</span></span><span class="amt num' + (rest < 0 ? ' warn' : '') + '">' + vnd(rest) + '</span></div></div></section></div>' +
-      '<div class="pagehead"><h2>Thẻ credit</h2></div>' + (cards ? '<div class="grid two-col">' + cards + '</div>' : '<p class="note">Tháng này chưa có thẻ nào.</p>');
+      '<div class="row"><span class="main"><span class="t">Sinh hoạt phí K+L và Sushi</span><span class="m num">' + share(rest) + ', phần còn lại sau phân bổ</span></span><span class="amt num' + (rest < 0 ? ' warn' : '') + '">' + vnd(rest) + '</span></div></div></section></div>';
   }
 
   /* ---------- tài sản ----------
@@ -906,7 +920,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   }
   function viewAssets() {
     var A = RAW.assets;
-    if (!A || !A.groups) return '<div class="pagehead"><h1>Tài sản</h1></div><p class="note">' + (A === null ? 'Đang tải dữ liệu tài sản.' : 'Chưa có dữ liệu tài sản.') + '</p>';
+    if (!A || !A.groups) return '<p class="note">' + (A === null ? 'Đang tải dữ liệu tài sản.' : 'Chưa có dữ liệu tài sản.') + '</p>';
     var cfg = A.cfg || {}, gs = groups(), parts = [], interest = 0, debt = 0, aside = 0, tiles = '';
     var shades = ['var(--ink)', 'var(--ink2)', 'var(--bar)', 'var(--accent)', 'var(--track)'];
     gs.forEach(function (g) {
@@ -921,7 +935,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     });
     if (interest > 0) parts.push(['Lãi tiết kiệm dự kiến', interest]);
     var total = sum(parts, function (p) { return p[1]; }), goalAmt = n0(cfg.goalAmt);
-    return '<div class="pagehead"><h1>Tài sản</h1><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="edit-asset" data-type="cfg" data-id="cfg">Thiết lập</button><button type="button" class="btn sm" data-act="add-asset" data-type="group">Thêm nhóm</button></span></div>' +
+    return '<div class="pagehead end"><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="edit-asset" data-type="cfg" data-id="cfg">Thiết lập</button><button type="button" class="btn sm" data-act="add-asset" data-type="group">Thêm nhóm</button></span></div>' +
       '<section class="tile"><p class="eyebrow">Tổng tài sản tạm tính</p><p class="big num">' + vnd(total) + '</p>' +
       (total > 0 ? '<div class="split" style="margin-top:16px">' + parts.map(function (p, i) { return '<i style="width:' + pct(p[1], total) + '%;background:' + shades[i % 5] + '"></i>'; }).join('') + '</div>' +
       '<div class="legend num">' + parts.map(function (p, i) { return '<span><i style="background:' + shades[i % 5] + '"></i>' + esc(p[0]) + ' ' + short(p[1]) + ' (' + (p[1] / total * 100).toFixed(0) + '%)</span>'; }).join('') + '</div>' : '') +
@@ -1370,6 +1384,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     else if (act === 'toggle-range') setRange(!S.range);
     else if (act === 'drill-month') { if (id !== cur || S.range) { S.range = false; showMonth(id); } }
     else if (act === 'clear-filters') showTx({});
+    else if (act === 'toggle-filters') { S.filt = !S.filt; render(); if (S.filt && $('fQ')) $('fQ').focus(); }
     else if (act === 'prev-month' || act === 'next-month') {
       ids = monthIds(); ix = ids.indexOf(cur);
       if (S.range) { S.range = false; dropPrev(); build(); render(); } /* rời chế độ 30 ngày rồi mới chuyển tháng */
