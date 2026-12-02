@@ -415,7 +415,11 @@ td .linkbtn { margin-left: 8px; }
 /* nền của cả trang theo giao diện sáng/tối, để các vùng Safari tự tô (thanh trạng thái, mép dưới) cùng màu với app.
    Dùng màu của thanh trên cùng và thanh tab (--tile) để hai thanh liền với vùng của Safari; thân trang vẫn giữ nền --bg và phủ kín màn hình. */
 html { background: var(--tile); }
-body { min-height: 100vh; min-height: 100dvh; }
+/* Safari lấy màu cho vùng của nó từ nền của body, nên body mang màu của hai thanh, còn nền --bg của app chuyển xuống main. */
+body { background: var(--tile); min-height: 100vh; min-height: 100dvh; }
+main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(100dvh - 53px); }
+/* điện thoại: hai thanh dùng màu đặc để khớp hẳn với vùng của Safari, không còn đường nối */
+@media (max-width: 600px) { .top, .tabbar { background: var(--tile); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .acct { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .acct span { color: var(--ink2); font-size: calc(14px * var(--fs)); overflow-wrap: anywhere; min-width: 0; }
 </style>
