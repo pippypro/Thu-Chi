@@ -10,13 +10,22 @@
   window.claude = { use: function (n) { return n === 'db' ? dbReady : Promise.resolve(null); } };
   function el(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  /* Trình duyệt nhúng của app chat: Google chặn đăng nhập ở đây nên chỉ hướng dẫn mở bằng trình duyệt thật. */
+  T.inApp = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Zalo|MicroMessenger|TikTok|BytedanceWebview|\bLine\//i.test(navigator.userAgent || '');
+  function copyUrl(btn) {
+    function ok() { btn.textContent = 'Đã sao chép'; setTimeout(function () { btn.textContent = 'Sao chép địa chỉ'; }, 2000); }
+    function old() { var i = document.createElement('input'); i.value = location.href; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); ok(); } catch (e) {} document.body.removeChild(i); }
+    try { navigator.clipboard.writeText(location.href).then(ok, old); } catch (e) { old(); }
+  }
   var state = 'loading';
   T.gate = function (st, email, msg) {
     state = st;
     var g = el('gate'); if (!g) return;
     g.hidden = st === 'open'; g.setAttribute('data-state', st);
-    el('gateText').textContent = st === 'signin' ? 'Sổ thu chi của gia đình.' : st === 'denied' ? 'Tài khoản ' + (email || 'này') + ' chưa được cấp quyền xem sổ.' : st === 'error' ? 'Chưa kết nối được. Kiểm tra mạng rồi tải lại trang.' : 'Đang mở sổ.';
-    el('gateIn').hidden = st !== 'signin';
+    var inApp = st === 'signin' && T.inApp;
+    el('gateCopy').hidden = !inApp;
+    el('gateText').textContent = inApp ? 'Hãy mở trang này bằng Safari hoặc Chrome.' : st === 'signin' ? 'Sổ thu chi của gia đình.' :st === 'denied' ? 'Tài khoản ' + (email || 'này') + ' chưa được cấp quyền xem sổ.' : st === 'error' ? 'Chưa kết nối được. Kiểm tra mạng rồi tải lại trang.' : 'Đang mở sổ.';
+    el('gateIn').hidden = st !== 'signin' || inApp;
     el('gateOut').hidden = st !== 'denied';
     el('gateReload').hidden = st !== 'error';
     el('gateMsg').hidden = !msg; el('gateMsg').textContent = msg || '';
@@ -27,8 +36,9 @@
     return '<section class="tile"><div class="tile-head"><h2>Tài khoản</h2></div><div class="acct"><span>' + esc(T.account) + '</span><button type="button" class="btn sm ghost" data-web="signout">Đăng xuất</button></div></section>';
   };
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('#gateIn, #gateOut, #gateReload, [data-web="signout"]') : null;
+    var t = e.target.closest ? e.target.closest('#gateIn, #gateOut, #gateReload, #gateCopy, [data-web="signout"]') : null;
     if (!t) return;
+    if (t.id === 'gateCopy') { copyUrl(t); return; }
     if (t.id === 'gateIn') { if (T.signIn) T.signIn(); }
     else if (t.id === 'gateReload') location.reload();
     else if (T.signOut) T.signOut();
@@ -403,6 +413,7 @@ td .linkbtn { margin-left: 8px; }
     <p id="gateText">Đang mở sổ.</p>
     <p class="gate-msg" id="gateMsg" hidden role="alert"></p>
     <button type="button" class="btn" id="gateIn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.6 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.3 0 11.7-2.1 15.6-5.8l-7.7-6c-2.1 1.4-4.9 2.3-7.9 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>Đăng nhập bằng Google</button>
+    <button type="button" class="btn" id="gateCopy" hidden>Sao chép địa chỉ</button>
     <button type="button" class="btn ghost" id="gateOut" hidden>Đổi tài khoản</button>
     <button type="button" class="btn ghost" id="gateReload" hidden>Tải lại trang</button>
   </div>
