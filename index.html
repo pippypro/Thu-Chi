@@ -646,8 +646,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     ['tong-quan', 'Tổng quan', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
     ['giao-dich', 'Giao dịch', '<path d="M4 6h16M4 12h16M4 18h10"/>'],
     ['hu', 'Hũ', '<path d="M7 4h10M8 4v3l-2 3v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9l-2-3V4"/>'],
-    ['thu-the', 'Thu nhập', '<path d="M12 4v10M8 10l4 4 4-4M4 19h16"/>'],
-    ['tai-san', 'Tài sản', '<path d="M3 10l9-6 9 6M5 10v9M19 10v9M9 19v-6h6v6M3 19h18"/>']
+    ['thu-the', 'Thu nhập', '<path d="M12 4v10M8 10l4 4 4-4M4 19h16"/>']
   ];
   var S = { view: 'tong-quan', q: '', who: '', jar: '', pay: '', day: null, sort: 'date', editTx: null, editJar: null, editItem: null, editCard: null, delArmed: false, parts: [], editSplit: null, cardMode: 'bal' };
   /* bảng tóm tắt ở Giao dịch: xem dư nợ thẻ hay số tiêu trong tháng; nhớ riêng trên từng thiết bị */
@@ -1000,8 +999,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       '</section>' +
       '<section class="tile"><div class="tile-head"><h2>Các phần khác</h2></div><div class="rows">' +
       '<button type="button" class="row" data-go="thu-the"><span class="main"><span class="t">Thu nhập và phân bổ</span><span class="m">Sửa theo từng tháng ở tab Thu nhập.</span></span></button>' +
-      '<button type="button" class="row" data-go="hu"><span class="main"><span class="t">Budget từng hũ</span><span class="m">Sửa theo từng tháng ở tab Hũ.</span></span></button>' +
-      '<button type="button" class="row" data-act="edit-asset" data-type="cfg" data-id="cfg"><span class="main"><span class="t">Tài sản</span><span class="m">Giá vàng tạm tính và mục tiêu tiết kiệm. Nhóm tài sản thêm, đổi tên, xoá ở tab Tài sản.</span></span></button></div></section>' +
+      '<button type="button" class="row" data-go="hu"><span class="main"><span class="t">Budget từng hũ</span><span class="m">Sửa theo từng tháng ở tab Hũ.</span></span></button></div></section>' +
       (function () {
         var ids = monthIds(), last = ids[ids.length - 1], sm = last ? ((RAW.sum.months || {})[last] || {}) : {}, can = ids.length > 1 && !n0(sm.n);
         return themeTile() + backupTile() + '<section class="tile"><div class="tile-head"><h2>Các tháng</h2></div><p class="sub">Đang có ' + ids.length + ' tháng' + (ids.length ? ', từ ' + monthName(ids[0]).toLowerCase() + ' đến ' + monthName(last).toLowerCase() : '') + '.</p>' +
@@ -1268,12 +1266,11 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     }, function () { toast('Chưa kiểm tra được, hãy thử lại.'); });
   }
 
-  var RENDER = { 'tong-quan': viewOverview, 'giao-dich': viewTx, 'hu': viewJars, 'thu-the': viewMoney, 'tai-san': viewAssets, 'thiet-lap': viewSettings };
+  var RENDER = { 'tong-quan': viewOverview, 'giao-dich': viewTx, 'hu': viewJars, 'thu-the': viewMoney, 'thiet-lap': viewSettings };
   function render() {
     var html;
     if (status === 'nodb') html = '<p class="note">Trang chưa kết nối được kho dữ liệu. Hãy tải lại trang.</p>';
     else if (status === 'error') html = '<p class="note">Kho dữ liệu đang không truy cập được. Hãy tải lại trang sau ít phút.</p>';
-    else if (S.view === 'tai-san') html = viewAssets();
     else if (S.view === 'thiet-lap' && RAW.jars !== null) html = viewSettings();
     else if (RAW.sum !== null && !monthIds().length) html = '<p class="note">Kho dữ liệu đang trống. Dữ liệu các tháng sẽ hiện ở đây sau khi được nạp.</p>';
     else if (!D) html = '<p class="note">' + (slow ? 'Chưa tải được dữ liệu, trang vẫn đang thử lại. Kiểm tra kết nối mạng nếu chờ lâu.' : 'Đang tải dữ liệu.') + '</p>';
@@ -1301,7 +1298,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   }
   /* chạy lại một chuyển động CSS trên phần tử (gỡ lớp, ép trình duyệt tính lại, gắn lại) */
   function anim(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-  var TAB_ORDER = ['tong-quan', 'giao-dich', 'hu', 'thu-the', 'tai-san', 'thiet-lap'];
+  var TAB_ORDER = ['tong-quan', 'giao-dich', 'hu', 'thu-the', 'thiet-lap'];
   /* nội dung tab mới ẩn trước, chờ trình duyệt dựng xong (2 khung hình) rồi mới chạy chuyển động, để không giật khi trang nhiều dòng */
   function enterView(cls) {
     var el = $('view'); el.classList.remove('a-view-l', 'a-view-r'); el.style.opacity = '0';
@@ -1834,7 +1831,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       db = ns; status = 'ready';
       db.doc('meta/config').onSnapshot(function (s) { RAW.cfg = s.exists ? s.data() : {}; refresh(); }, onErr);
       db.doc('meta/jars').onSnapshot(function (s) { RAW.jars = s.exists ? s.data() : {}; refresh(); }, onErr);
-      db.doc('assets/main').onSnapshot(function (s) { RAW.assets = s.exists ? s.data() : {}; if (S.view === 'tai-san') render(); }, onErr);
+      db.doc('assets/main').onSnapshot(function (s) { RAW.assets = s.exists ? s.data() : {}; }, onErr);
       db.doc('meta/summary').onSnapshot(function (s) {
         RAW.sum = s.exists ? s.data() : {};
         if (!cur && monthIds().length) { clearTimeout(slowTimer); S.range = false; showMonth(pickMonth()); /* mở app ở tháng hiện tại; 30 ngày gần nhất chỉ bật khi bấm vào nhãn tháng */ } else refresh();
