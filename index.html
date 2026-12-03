@@ -223,7 +223,9 @@ h2 { font-size: calc(19px * var(--fs)); font-weight: 600; line-height: 1.25; let
   .txside .txsum .stat { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .txside .txsum .stat .k { font-size: calc(14px * var(--fs)); }
   .txside .txsum .stat .v { font-size: calc(17px * var(--fs)); }
-  .txside .txsum .stat:first-child { display: block; padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .txside .txsum .stat:first-child { display: block; padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px solid var(--line); order: -2; }
+  .txside .txsum .cmode { order: -1; margin-bottom: 2px; }
+  .txside .txsum .cmode button { font-size: calc(12px * var(--fs)); padding: 4px 12px; }
   .txside .tile.txsum { padding: 24px 26px; }
   .txside .txsum .stats { gap: 12px; }
   .txside .txsum .stat .k { font-size: calc(15px * var(--fs)); }
@@ -243,6 +245,10 @@ h2 { font-size: calc(19px * var(--fs)); font-weight: 600; line-height: 1.25; let
 .txsum .stat .k { font-size: calc(11px * var(--fs)); }
 .txsum .stat .v { font-size: calc(15px * var(--fs)); }
 .txsum .dot { width: 8px; height: 8px; margin-right: 5px; }
+/* nút chuyển số hiện ở các thẻ: dư nợ hay tiêu tháng này */
+.cmode { grid-column: 1 / -1; display: flex; gap: 2px; justify-self: start; padding: 2px; border-radius: var(--r-pill); background: var(--field); }
+.cmode button { padding: 3px 11px; border-radius: var(--r-pill); font-size: calc(11px * var(--fs)); color: var(--ink2); line-height: 1.5; }
+.cmode button.on { background: var(--tile); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--ring); }
 .stat .k { font-size: calc(12px * var(--fs)); color: var(--ink2); }
 .stat .v { font-size: calc(19px * var(--fs)); font-weight: 600; letter-spacing: -0.01em; }
 
@@ -616,7 +622,9 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     ['thu-the', 'Thu nhập', '<path d="M12 4v10M8 10l4 4 4-4M4 19h16"/>'],
     ['tai-san', 'Tài sản', '<path d="M3 10l9-6 9 6M5 10v9M19 10v9M9 19v-6h6v6M3 19h18"/>']
   ];
-  var S = { view: 'tong-quan', q: '', who: '', jar: '', pay: '', day: null, sort: 'date', editTx: null, editJar: null, editItem: null, editCard: null, delArmed: false, parts: [], editSplit: null };
+  var S = { view: 'tong-quan', q: '', who: '', jar: '', pay: '', day: null, sort: 'date', editTx: null, editJar: null, editItem: null, editCard: null, delArmed: false, parts: [], editSplit: null, cardMode: 'bal' };
+  /* bảng tóm tắt ở Giao dịch: xem dư nợ thẻ hay số tiêu trong tháng; nhớ riêng trên từng thiết bị */
+  try { if (localStorage.getItem('ttc-cardmode') === 'spent') S.cardMode = 'spent'; } catch (e) {}
   var db = null, cur = null, unsubMonth = null, status = 'loading', slow = false;
   var RAW = { jars: null, sum: null, month: null, assets: null };
   var D = null, Q = {};
@@ -918,13 +926,14 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   function viewTx() {
     var who = people(true).map(function (p) { return [p.id, p.name]; }).concat([['other', 'Trả hộ'], ['none', 'Ngoài sinh hoạt phí']]);
     var pm = pays(true).map(function (p) { return [p.id, p.name]; }).concat([['na', 'Chưa ghi']]);
-    /* tóm tắt của kỳ đang xem (tháng hoặc 30 ngày): tổng sinh hoạt phí và số đã quẹt ở từng thẻ credit, không đổi theo bộ lọc */
-    var TV = totalsV(), cards = pays(true).filter(function (p) { return p.card && (!p.off || TV.byPay[p.id]); });
+    /* tóm tắt: tổng sinh hoạt phí của kỳ đang xem và dư nợ hiện tại của từng thẻ credit (giống ô thẻ ở Tổng quan), không đổi theo bộ lọc */
+    var TV = totalsV(), TM = totals(), cards = D.cards.map(function (c) { var spent = (TM.byPay[c.id] || 0) + c.adj; return { id: c.id, name: c.name, val: S.cardMode === 'spent' ? spent : c.prev + spent - c.paid }; });
+    function mode(id, label) { return '<button type="button" class="' + (S.cardMode === id ? 'on' : '') + '" data-act="card-mode" data-id="' + id + '" aria-pressed="' + (S.cardMode === id ? 'true' : 'false') + '">' + label + '</button>'; }
     function stat(k, v) { return '<div class="stat"><div class="k">' + k + '</div><div class="v num">' + v + '</div></div>'; }
     /* màn hình rộng: danh sách nằm cột trái cho dòng ngắn dễ đọc, tóm tắt và bộ lọc nằm cột phải, luôn hiện và đứng yên khi cuộn */
     var wide = !!(window.matchMedia && window.matchMedia('(min-width: 860px)').matches);
     return '<div class="txpage datecol"><div class="txside">' +
-      '<section class="tile txsum"><div class="stats">' + stat('Sinh hoạt phí', vnd(TV.shp)) + cards.map(function (p) { return stat(dot('pays', p.id) + esc(p.name), vnd(TV.byPay[p.id] || 0)); }).join('') + '</div></section>' + (!S.filt && !wide ? '' :
+      '<section class="tile txsum"><div class="stats">' + stat('Sinh hoạt phí', vnd(TV.shp)) + cards.map(function (p) { return stat(dot('pays', p.id) + esc(p.name), vnd(p.val)); }).join('') + (cards.length ? '<div class="cmode" role="group" aria-label="Số hiện ở các thẻ">' + mode('bal', 'Dư nợ') + mode('spent', 'Tiêu tháng này') + '</div>' : '') + '</div></section>' + (!S.filt && !wide ? '' :
       '<div class="acc filtacc"><div class="filters"><input class="field" type="text" id="fQ" placeholder="Tìm theo nội dung" value="' + esc(S.q) + '" aria-label="Tìm theo nội dung">' +
       '<select class="field" id="fWho" aria-label="Lọc theo người tiêu">' + opt('', 'Mọi người tiêu', S.who) + who.map(function (k) { return opt(k[0], k[1], S.who); }).join('') + '</select>' +
       '<select class="field" id="fJar" aria-label="Lọc theo hũ">' + opt('', 'Mọi hũ', S.jar) + V.jars.map(function (j) { return opt(j.id, j.name, S.jar); }).join('') + '</select>' +
@@ -1653,6 +1662,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     else if (act === 'toggle-range') setRange(!S.range);
     else if (act === 'drill-month') { if (id !== cur || S.range) { S.range = false; showMonth(id); } }
     else if (act === 'clear-filters') showTx({});
+    else if (act === 'card-mode') { if (S.cardMode !== id) { S.cardMode = id === 'spent' ? 'spent' : 'bal'; try { localStorage.setItem('ttc-cardmode', S.cardMode); } catch (e) {} render(); } }
     else if (act === 'toggle-filters') {
       if (S.filt) fold(document.querySelector('.filtacc'), function () { S.filt = false; render(); });
       else { S.filt = true; render(); anim(document.querySelector('.filtacc'), 'a-open'); if ($('fQ')) $('fQ').focus(); }
