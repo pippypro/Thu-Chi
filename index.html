@@ -202,6 +202,12 @@ h2 { font-size: calc(19px * var(--fs)); font-weight: 600; line-height: 1.25; let
 .meter { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; margin-top: 14px; }
 .meter i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
 .meter i.over { background: var(--warn); }
+.stm { margin: 16px 0 6px; padding: 14px 16px; border-radius: 16px; background: var(--track); font-size: calc(14px * var(--fs)); }
+.stm-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.stm-h b { font-size: calc(17px * var(--fs)); font-weight: 600; white-space: nowrap; }
+.stm .cm { color: var(--ink2); }
+.stm .meter { margin-top: 10px; height: 6px; background: var(--bar); }
+.stm-f { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: calc(13px * var(--fs)); color: var(--ink2); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px 20px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 /* Giao dịch: điện thoại xếp dọc (tóm tắt, bộ lọc, danh sách). Màn hình rộng chia hai cột: danh sách bên trái, tóm tắt và bộ lọc bên phải đứng yên khi cuộn. */
 .txpage, .txside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -538,8 +544,10 @@ input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; righ
   </form>
   <form class="sheet" id="cardForm" hidden autocomplete="off">
     <div class="sheet-head"><h2 id="cardTitle">Thẻ</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
-    <div class="fg"><label for="cardPrev">Dư nợ tháng trước</label><input type="text" id="cardPrev" inputmode="text"></div>
+    <div class="two eq"><div class="fg"><label for="cardStmt">Sao kê kỳ trước</label><input type="text" id="cardStmt" inputmode="text"></div>
+      <div class="fg"><label for="cardDue">Hạn thanh toán</label><input type="date" id="cardDue"></div></div>
     <div class="fg"><label for="cardPaid">Đã thanh toán trong tháng</label><input type="text" id="cardPaid" inputmode="text"></div>
+    <div class="fg"><label for="cardPrev">Dư nợ đầu tháng</label><input type="text" id="cardPrev" inputmode="text"></div>
     <div class="fg"><label for="cardAdj">Điều chỉnh tiêu tháng này</label><input type="text" id="cardAdj" inputmode="text"></div>
     <div class="actions"><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
   </form>
@@ -716,7 +724,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var jars = Object.keys(ids).map(function (k) { var j = jmap[k] || {}; return { id: k, name: j.name || 'Hũ chưa đặt tên', o: +j.o || 0, budget: +b[k] || 0 }; });
     jars.sort(function (a, c) { return a.o - c.o; });
     /* thẻ của tháng: thẻ đang dùng trong Thiết lập, cộng thẻ cũ mà tháng này có số liệu */
-    var mc = md.cards || {}, cards = pays(true).filter(function (c) { return c.card && (mc[c.id] || !c.off); }).map(function (c) { var v = mc[c.id] || {}; return { id: c.id, name: c.name, prev: +v.prev || 0, paid: +v.paid || 0, adj: +v.adj || 0 }; });
+    var mc = md.cards || {}, cards = pays(true).filter(function (c) { return c.card && (mc[c.id] || !c.off); }).map(function (c) { var v = mc[c.id] || {}; return { id: c.id, name: c.name, prev: +v.prev || 0, paid: +v.paid || 0, adj: +v.adj || 0, stmt: v.stmt == null ? null : (+v.stmt || 0), due: /^\d{4}-\d{2}-\d{2}$/.test(v.due || '') ? v.due : '' }; });
     D = { month: { id: cur, y: y, m: m, days: new Date(y, m, 0).getDate() }, jars: jars, tx: tx, cards: cards, income: listOf(md.income), alloc: listOf(md.alloc) };
     buildV();
   }
@@ -1014,12 +1022,18 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   /* các thẻ credit của tháng đang chọn: dư nợ, tiêu trong tháng, đã thanh toán */
   function cardTiles(T) {
     return D.cards.map(function (c) {
-      var spent = (T.byPay[c.id] || 0) + c.adj, bal = c.prev + spent - c.paid, due = c.prev - c.paid;
+      /* so tien ky truoc phai tra lay theo sao ke cua ngan hang (stmt), khong suy ra tu du no thang truoc */
+      var spent = (T.byPay[c.id] || 0) + c.adj, bal = c.prev + spent - c.paid, has = c.stmt != null, left = has ? Math.max(0, c.stmt - c.paid) : 0;
+      var stm = has ?
+        '<div class="stm-h"><span>Sao kê kỳ trước' + (c.due ? '<span class="cm"> · hạn ' + shortDay(c.due) + '</span>' : '') + '</span><b class="num">' + vnd(c.stmt) + '</b></div>' +
+        '<div class="meter"><i style="width:' + pct(c.paid, c.stmt).toFixed(1) + '%"></i></div>' +
+        '<div class="stm-f num"><span>Đã trả ' + vnd(c.paid) + '</span>' + (left > 0 ? '<span class="warn">Còn phải trả ' + vnd(left) + '</span>' : '<span>Đã trả đủ</span>') + '</div>' :
+        '<div class="stm-h"><span>Sao kê kỳ trước</span><button type="button" class="linkbtn" data-act="edit-card" data-id="' + c.id + '" data-kind="stmt">Nhập sao kê ›</button></div>' +
+        (c.paid ? '<div class="stm-f num"><span>Đã trả ' + vnd(c.paid) + '</span></div>' : '');
       return '<section class="tile"><div class="tile-head"><p class="eyebrow">' + dot('pays', c.id) + esc(c.name) + '</p><button type="button" class="linkbtn" data-act="edit-card" data-id="' + c.id + '">Sửa</button></div><p class="big num" style="font-size:calc(32px * var(--fs))">' + vnd(bal) + '</p><p class="sub">Dư nợ hiện tại</p>' +
-        '<div class="rows" style="margin-top:16px"><div class="row"><span class="main"><span class="t">Dư nợ tháng trước</span></span><span class="amt num">' + vnd(c.prev) + '</span></div>' +
-        '<div class="row"><span class="main"><span class="t">Tiêu tháng này</span>' + (c.adj ? '<span class="m num">Gồm ' + vnd(c.adj) + ' điều chỉnh ngoài bảng giao dịch</span>' : '') + '</span><span class="amt num">' + vnd(spent) + '</span></div>' +
-        '<div class="row"><span class="main"><span class="t">Đã thanh toán</span></span><span class="amt num">' + vnd(c.paid) + '</span></div>' +
-        '<div class="row"><span class="main"><span class="t">Kỳ trước còn phải trả</span></span><span class="amt num' + (due > 0 ? ' warn' : '') + '">' + vnd(Math.max(0, due)) + '</span></div></div></section>';
+        '<div class="stm">' + stm + '</div>' +
+        '<div class="rows"><div class="row"><span class="main"><span class="t">Dư nợ đầu tháng</span></span><span class="amt num">' + vnd(c.prev) + '</span></div>' +
+        '<div class="row"><span class="main"><span class="t">Tiêu tháng này</span>' + (c.adj ? '<span class="m num">Gồm ' + vnd(c.adj) + ' điều chỉnh ngoài bảng giao dịch</span>' : '') + '</span><span class="amt num">' + vnd(spent) + '</span></div></div></section>';
     }).join('');
   }
   function viewMoney() {
@@ -1610,22 +1624,33 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var id = old ? old.id : newId(k === 'income' ? 'i' : 'a');
     var rec = { label: label, amt: amt, expr: exprOf($('itemAmt').value), o: old ? old.o : (list.length ? list[list.length - 1].o + 1 : 0) };
     saveMonth(k, id, rec);
+    /* muc phan bo gan voi sao ke the: sua so tien o day thi sao ke cua the doi theo */
+    var lc = k === 'alloc' ? byId(D.cards, cardOfAlloc(id)) : null;
+    if (lc && lc.stmt !== amt) saveMonth('cards', lc.id, { prev: lc.prev, paid: lc.paid, adj: lc.adj, stmt: amt, due: lc.due || null });
     if (k === 'income') syncSummary(D.tx, D.income.filter(function (x) { return x.id !== id; }).concat([rec]));
     toast('Đã lưu ' + label); closeSheet();
   }
 
+  /* moi the co mot muc phan bo thu nhap rieng de tra sao ke, ma co dinh "c_<ma the>" */
+  function allocOfCard(cid) { return 'c_' + cid; }
+  function cardOfAlloc(aid) { return String(aid).slice(0, 2) === 'c_' ? String(aid).slice(2) : ''; }
   function openCard(id) {
     if (!ready()) return;
     var c = byId(D.cards, id); if (!c) return;
     S.editCard = id; $('cardTitle').textContent = 'Thẻ ' + c.name;
     $('cardPrev').value = String(c.prev); $('cardPaid').value = String(c.paid); $('cardAdj').value = c.adj ? String(c.adj) : '';
-    openSheet('cardForm'); $('cardPaid').focus();
+    $('cardStmt').value = c.stmt == null ? '' : String(c.stmt); $('cardDue').value = c.due;
+    openSheet('cardForm'); $(c.stmt == null ? 'cardStmt' : 'cardPaid').focus();
   }
   function saveCard(e) {
     e.preventDefault();
     var prev = calc($('cardPrev').value || '0'), paid = calc($('cardPaid').value || '0'), adj = calc($('cardAdj').value || '0');
-    if (prev === null || paid === null || adj === null) { toast('Số tiền chưa đúng'); return; }
-    saveMonth('cards', S.editCard, { prev: prev, paid: paid, adj: adj });
+    var sv = $('cardStmt').value.trim(), stmt = sv ? calc(sv) : null;
+    if (prev === null || paid === null || adj === null || (sv && stmt === null)) { toast('Số tiền chưa đúng'); return; }
+    saveMonth('cards', S.editCard, { prev: prev, paid: paid, adj: adj, stmt: stmt, due: $('cardDue').value || null });
+    var aid = allocOfCard(S.editCard), al = byId(D.alloc, aid);
+    if (stmt === null) { if (al) saveMonth('alloc', aid, null); }
+    else if (!al || al.amt !== stmt) saveMonth('alloc', aid, { label: al ? al.label : 'Trả sao kê thẻ ' + payName(S.editCard), amt: stmt, expr: null, o: al ? al.o : (D.alloc.length ? D.alloc[D.alloc.length - 1].o + 1 : 0) });
     toast('Đã lưu thẻ ' + payName(S.editCard)); closeSheet();
   }
 
@@ -1633,7 +1658,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     if (!ready()) return;
     var nx = nextMonthId(cur);
     $('monthTitle').textContent = 'Tạo ' + monthName(nx).toLowerCase();
-    $('monthText').textContent = 'Tháng mới sẽ chép budget các hũ, các khoản thu và bảng phân bổ từ ' + monthName(cur).toLowerCase() + '. Dư nợ các thẻ được chuyển sang làm dư nợ tháng trước. Bạn sửa lại được sau khi tạo.';
+    $('monthText').textContent = 'Tháng mới sẽ chép budget các hũ, các khoản thu và bảng phân bổ từ ' + monthName(cur).toLowerCase() + '. Dư nợ các thẻ được chuyển sang làm dư nợ đầu tháng. Bạn sửa lại được sau khi tạo.';
     openSheet('monthForm');
   }
   function createMonth(e) {
@@ -1641,7 +1666,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var nx = nextMonthId(cur), T = totals(), doc = { budgets: {}, tx: {}, income: {}, alloc: {}, cards: {} };
     D.jars.forEach(function (j) { doc.budgets[j.id] = j.budget; });
     D.income.forEach(function (i) { doc.income[i.id] = { label: i.label, amt: i.amt, expr: i.expr, o: i.o }; });
-    D.alloc.forEach(function (a) { doc.alloc[a.id] = { label: a.label, amt: a.amt, expr: a.expr, o: a.o }; });
+    D.alloc.forEach(function (a) { if (!cardOfAlloc(a.id)) doc.alloc[a.id] = { label: a.label, amt: a.amt, expr: a.expr, o: a.o }; });
     D.cards.forEach(function (c) { doc.cards[c.id] = { prev: c.prev + (T.byPay[c.id] || 0) + c.adj - c.paid, paid: 0, adj: 0 }; });
     closeSheet();
     write('months/' + nx, 'create', doc).then(function () {
@@ -1734,7 +1759,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       if (!S.delArmed) { S.delArmed = true; a.textContent = 'Bấm lần nữa để xác nhận'; return; }
       if (act === 'del-tx') { removeTx(S.editTx); toast('Đã xoá khoản chi'); }
       else if (act === 'del-jar') { saveMonth('budgets', S.editJar, null); if (S.jar === S.editJar) S.jar = ''; toast('Đã bỏ hũ khỏi tháng này'); }
-      else { saveMonth(S.editItem.kind, S.editItem.id, null); if (S.editItem.kind === 'income') { var gone = S.editItem.id; syncSummary(D.tx, D.income.filter(function (x) { return x.id !== gone; })); } toast('Đã xoá'); }
+      else { saveMonth(S.editItem.kind, S.editItem.id, null); var dc = S.editItem.kind === 'alloc' ? byId(D.cards, cardOfAlloc(S.editItem.id)) : null; if (dc) saveMonth('cards', dc.id, { prev: dc.prev, paid: dc.paid, adj: dc.adj, stmt: null, due: dc.due || null }); if (S.editItem.kind === 'income') { var gone = S.editItem.id; syncSummary(D.tx, D.income.filter(function (x) { return x.id !== gone; })); } toast('Đã xoá'); }
       closeSheet();
     }
   });
