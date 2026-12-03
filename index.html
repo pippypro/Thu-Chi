@@ -375,6 +375,11 @@ td .linkbtn { margin-left: 8px; }
 @media (prefers-reduced-motion: no-preference) { .meter i, .chart .col i { transition: all .24s ease; } }
 :root[data-fs="s"] { --fs: 0.9; } :root[data-fs="l"] { --fs: 1.1; } :root[data-fs="xl"] { --fs: 1.2; } :root[data-fs="xs"] { --fs: 0.8; }
 /* ---------- bảng nhập khoản chi: gọn hơn trên điện thoại, hàng nút Lưu luôn dính đáy bảng ---------- */
+/* gợi ý nội dung: một hàng nút nhỏ dưới ô Nội dung, kéo ngang được, chỉ hiện khi có gợi ý */
+.sugg { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: -4px; }
+.sugg::-webkit-scrollbar { display: none; }
+.sugg button { flex: none; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 12px; border-radius: var(--r-pill); background: var(--sheet-field); color: var(--ink); font-size: calc(13px * var(--fs)); line-height: 1.5; }
+.sugg button:hover { color: var(--link); }
 .labrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .labrow .linkbtn { font-size: calc(14px * var(--fs)); }
 #txForm .actions { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); z-index: 2; background: var(--sheet); box-shadow: 0 -1px 0 var(--sheet-line); margin: 0 -20px calc(-24px - env(safe-area-inset-bottom, 0px)); padding: 10px 20px calc(14px + env(safe-area-inset-bottom, 0px)); }
@@ -492,6 +497,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; righ
       <div class="fg"><label for="txDate">Ngày</label><input type="date" id="txDate"></div>
       <div class="fg"><label for="txNote">Nội dung</label><input type="text" id="txNote" placeholder="Ăn trưa bánh mỳ"></div>
     </div>
+    <div class="sugg" id="noteSugg" hidden aria-label="Gợi ý nội dung"></div>
     <div class="two eq" id="noteRow">
       <div class="fg"><label for="txAmt">Số tiền</label><input type="text" id="txAmt" inputmode="text" placeholder="17000+10000 hoặc 45k"></div>
       <div class="fg" id="jarWrap"><label for="txJar">Hũ chi tiêu</label><select id="txJar"></select></div>
@@ -1319,7 +1325,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   }
 
   /* ---------- gợi ý hũ theo nội dung đã nhập trước đây (6 tháng gần nhất + tháng đang xem) ---------- */
-  var HIST = null, histLoading = false;
+  var HIST = null, HNOTE = null, histLoading = false;
   function normNote(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function histAdd(map, note, jar) {
     if (!jar) return;
@@ -1331,9 +1337,9 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var sm = (RAW.sum && RAW.sum.months) || {};
     var ids = monthIds().filter(function (id) { return id !== cur && sm[id] && sm[id].n > 0; }).slice(-6);
     Promise.all(ids.map(function (id) { return db.doc('months/' + id).get(); })).then(function (snaps) {
-      var map = {};
-      snaps.forEach(function (s) { var tx = (s.exists && s.data().tx) || {}; for (var k in tx) if (tx[k] && tx[k].who !== 'other' && tx[k].who !== 'none') histAdd(map, tx[k].note, tx[k].jar); });
-      HIST = map;
+      var map = {}, nmap = {};
+      snaps.forEach(function (s) { var tx = (s.exists && s.data().tx) || {}; for (var k in tx) if (tx[k]) { noteAdd(nmap, tx[k].note); if (tx[k].who !== 'other' && tx[k].who !== 'none') histAdd(map, tx[k].note, tx[k].jar); } });
+      HIST = map; HNOTE = nmap;
     }, function () { histLoading = false; });
   }
   function suggestJar(note) {
@@ -1349,6 +1355,30 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var best = null; for (var j in score) if (!best || score[j] > score[best]) best = j;
     if (!best || score[best] / total < 0.6 || !byId(D.jars, best)) return null;
     return best;
+  }
+  /* ---------- gợi ý nội dung từ các nội dung đã nhập (cùng nguồn với gợi ý hũ), khớp cả khi gõ không dấu ---------- */
+  function plain(s) { s = normNote(s); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {} return s.replace(/\u0111/g, 'd'); }
+  function noteAdd(map, note) {
+    String(note || '').split('\n').forEach(function (p) { p = p.replace(/\s+/g, ' ').trim(); if (p.length < 2) return; var k = plain(p), e = map[k] || (map[k] = { t: p, n: 0 }); e.n++; e.t = p; });
+  }
+  function suggestNotes(q) {
+    var k = plain(q); if (k.length < 2 || !D) return [];
+    var all = {}, now = {}, out = [], key;
+    function merge(src) { for (var x in src) { var e = all[x] || (all[x] = { t: src[x].t, n: 0 }); e.n += src[x].n; e.t = src[x].t; } }
+    D.tx.forEach(function (t) { noteAdd(now, t.note); });
+    merge(HNOTE || {}); merge(now);
+    for (key in all) {
+      if (key === k) continue;
+      var ix = key.indexOf(k); if (ix < 0 || (ix > 0 && key.charAt(ix - 1) !== ' ')) continue; /* chỉ khớp từ đầu một từ */
+      out.push({ t: all[key].t, n: all[key].n, r: ix === 0 ? 0 : 1 });
+    }
+    out.sort(function (a, b) { return a.r - b.r || b.n - a.n || (a.t < b.t ? -1 : 1); });
+    return out.slice(0, 5);
+  }
+  function noteSugg() {
+    var el = $('noteSugg'), list = suggestNotes($('txNote').value);
+    el.hidden = !list.length;
+    el.innerHTML = list.map(function (x) { return '<button type="button" data-act="pick-note" data-id="' + esc(x.t) + '">' + esc(x.t) + '</button>'; }).join('');
   }
   function autoJar() {
     if (S.jarTouched || radioVal('kind') !== 'shp') return;
@@ -1423,6 +1453,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     $('txDate').value = t ? t.date : dflt; $('txNote').value = t ? t.note : '';
     $('txAmt').value = grp ? String(Math.round(sum(grp, function (x) { return x.amt; }))) : t ? (t.expr || String(t.amt)) : '';
     $('txDelete').hidden = !t; $('txDelete').textContent = grp ? 'Xoá cả khoản' : 'Xoá khoản này';
+    $('noteSugg').hidden = true; $('noteSugg').innerHTML = '';
     S.jarTouched = !!t; loadHistory(); /* khoản đang sửa giữ nguyên hũ, chỉ gợi ý cho khoản mới */
     if (grp) radio('kind', 'shp');
     syncKind(); hint($('txAmtHint'), $('txAmt').value);
@@ -1673,6 +1704,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     else if (act === 'toggle-range') setRange(!S.range);
     else if (act === 'drill-month') { if (id !== cur || S.range) { S.range = false; showMonth(id); } }
     else if (act === 'clear-filters') showTx({});
+    else if (act === 'pick-note') { $('txNote').value = id; autoJar(); $('noteSugg').hidden = true; if (!$('txAmt').value) $('txAmt').focus(); }
     else if (act === 'card-mode') { if (S.cardMode !== id) { S.cardMode = id === 'spent' ? 'spent' : 'bal'; try { localStorage.setItem('ttc-cardmode', S.cardMode); } catch (e) {} render(); } }
     else if (act === 'toggle-filters') {
       if (S.filt) fold(document.querySelector('.filtacc'), function () { S.filt = false; render(); });
@@ -1706,7 +1738,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     else if (id === 'txAmt') { hint($('txAmtHint'), e.target.value); if (spOn()) spSum(); }
     else if (e.target.classList.contains('sp-name')) { var pnm = S.parts[+e.target.getAttribute('data-i')]; if (pnm) pnm.pn = e.target.value; }
     else if (e.target.classList.contains('sp-amt')) { var pi = S.parts[+e.target.getAttribute('data-i')]; if (pi) { pi.amt = e.target.value; spSum(); } }
-    else if (id === 'txNote') autoJar();
+    else if (id === 'txNote') { autoJar(); noteSugg(); }
     else if (id === 'itemAmt') hint($('itemHint'), e.target.value);
   });
   document.addEventListener('change', function (e) {
