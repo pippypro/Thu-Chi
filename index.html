@@ -63,7 +63,7 @@
   --bg: #FFFFFF; --tile: #F5F5F7; --field: #E8E8ED; --track: #E8E8ED;
   --ink: #1D1D1F; --ink2: #6E6E73; --line: rgba(0,0,0,0.16);
   --accent: #0071E3; --accent-hover: #0077ED; --on-accent: #FFFFFF; --link: #0066CC;
-  --warn: #B64400; --bar: #D2D2D7; --glass: rgba(245,245,247,0.8); --scrim: rgba(0,0,0,0.4); --ring: transparent; --sheet: #FFFFFF; --sheet-field: #F5F5F7; --sheet-line: transparent; --tag-a: 16%; --tag-t: 60%;
+  --warn: #B64400; --over: #D70015; --bar: #D2D2D7; --glass: rgba(245,245,247,0.8); --scrim: rgba(0,0,0,0.4); --ring: transparent; --sheet: #FFFFFF; --sheet-field: #F5F5F7; --sheet-line: transparent; --tag-a: 16%; --tag-t: 60%;
   --font: Inter, 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --r-tile: 28px; --r-md: 12px; --r-pill: 980px;
 }
@@ -71,12 +71,12 @@
   --bg: #000000; --tile: #1D1D1F; --field: #2C2C2E; --track: #3A3A3C;
   --ink: #F5F5F7; --ink2: #A1A1A6; --line: rgba(255,255,255,0.24);
   --accent: #0071E3; --accent-hover: #0077ED; --on-accent: #FFFFFF; --link: #2997FF;
-  --warn: #FF9F0A; --bar: #48484A; --glass: rgba(29,29,31,0.8); --scrim: rgba(0,0,0,0.6); --ring: rgba(255,255,255,0.08); --sheet: #1D1D1F; --sheet-field: #2C2C2E; --sheet-line: rgba(255,255,255,0.16); --tag-a: 34%; --tag-t: 35%; color-scheme: dark } }
+  --warn: #FF9F0A; --over: #FF453A; --bar: #48484A; --glass: rgba(29,29,31,0.8); --scrim: rgba(0,0,0,0.6); --ring: rgba(255,255,255,0.08); --sheet: #1D1D1F; --sheet-field: #2C2C2E; --sheet-line: rgba(255,255,255,0.16); --tag-a: 34%; --tag-t: 35%; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #000000; --tile: #1D1D1F; --field: #2C2C2E; --track: #3A3A3C;
   --ink: #F5F5F7; --ink2: #A1A1A6; --line: rgba(255,255,255,0.24);
   --accent: #0071E3; --accent-hover: #0077ED; --on-accent: #FFFFFF; --link: #2997FF;
-  --warn: #FF9F0A; --bar: #48484A; --glass: rgba(29,29,31,0.8); --scrim: rgba(0,0,0,0.6); --ring: rgba(255,255,255,0.08); --sheet: #1D1D1F; --sheet-field: #2C2C2E; --sheet-line: rgba(255,255,255,0.16); --tag-a: 34%; --tag-t: 35%; color-scheme: dark }
+  --warn: #FF9F0A; --over: #FF453A; --bar: #48484A; --glass: rgba(29,29,31,0.8); --scrim: rgba(0,0,0,0.6); --ring: rgba(255,255,255,0.08); --sheet: #1D1D1F; --sheet-field: #2C2C2E; --sheet-line: rgba(255,255,255,0.16); --tag-a: 34%; --tag-t: 35%; color-scheme: dark }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -313,6 +313,9 @@ button.row:hover .t { color: var(--link); }
 .pleg { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 6px 0; width: 100%; text-align: left; font-size: calc(14px * var(--fs)); }
 .pleg i { width: 10px; height: 10px; border-radius: 50%; }
 .pleg .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pleg .nw { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pleg .ovi { flex: none; width: calc(15px * var(--fs)); height: calc(15px * var(--fs)); color: var(--over); }
+.donut circle.ov { stroke: var(--over); stroke-width: 1; stroke-linecap: round; }
 .pleg .p { color: var(--ink2); }
 .pleg .v { font-weight: 600; min-width: 9ch; text-align: right; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: calc(14px * var(--fs)); color: var(--ink2); margin-top: 12px; }
@@ -807,18 +810,21 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     /* bieu do tron: 6 hu tieu nhieu nhat, phan con lai gop vao "Khac" */
     var PIE = ['#0A84FF', '#34C759', '#FF9F0A', '#AF52DE', '#FF375F', '#30B0C7'], pieAcc = 0, pieSeg = '', pieLeg = '';
     var pj = V.jars.filter(function (j) { return TV.byJar[j.id] > 0; }).sort(function (a, b) { return TV.byJar[b.id] - TV.byJar[a.id]; }).slice(0, 6)
-      .map(function (j, i) { return { id: j.id, name: j.name, amt: TV.byJar[j.id], c: PIE[i] }; });
+      .map(function (j, i) { return { id: j.id, name: j.name, amt: TV.byJar[j.id], c: PIE[i], over: j.budget > 0 && TV.byJar[j.id] > j.budget + 0.5 }; });
+    var pieOver = '', OVK = 2 * Math.PI * 20.3 / 100;
     var pieRest = TV.shp - sum(pj, function (x) { return x.amt; });
     if (pieRest > 0.5) pj.push({ id: '', name: 'Khác', amt: pieRest, c: '#8E8E93' });
     pj.forEach(function (x) {
       var pc = TV.shp > 0 ? x.amt / TV.shp * 100 : 0, len = Math.max(pc - (pj.length > 1 ? 0.6 : 0), 0.2);
       pieSeg += '<circle cx="21" cy="21" r="15.915" stroke="' + x.c + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (100 - len).toFixed(2) + '" stroke-dashoffset="' + (-pieAcc).toFixed(2) + '" data-i="' + pj.indexOf(x) + '"/>';
+      /* hu vuot han muc: vien do ben ngoai lat + icon cham than canh ten */
+      if (x.over && len > 1.2) pieOver += '<circle class="ov" cx="21" cy="21" r="20.3" stroke-dasharray="' + ((len - 1) * OVK).toFixed(2) + ' ' + ((101 - len) * OVK).toFixed(2) + '" stroke-dashoffset="' + (-(pieAcc + 0.5) * OVK).toFixed(2) + '" data-i="' + pj.indexOf(x) + '"/>';
       pieAcc += pc;
-      var inner = '<i style="background:' + x.c + '"></i><span class="n">' + esc(x.name) + '</span><span class="p num">' + pc.toFixed(0) + '%</span><span class="v num">' + vnd(x.amt) + '</span>';
+      var inner = '<i style="background:' + x.c + '"></i><span class="nw"><span class="n">' + esc(x.name) + '</span>' + (x.over ? '<svg class="ovi" viewBox="0 0 16 16" role="img" aria-label="Vượt hạn mức"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.4v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.2" r="1" fill="currentColor"/></svg>' : '') + '</span><span class="p num">' + pc.toFixed(0) + '%</span><span class="v num">' + vnd(x.amt) + '</span>';
       pieLeg += x.id ? '<button type="button" class="pleg" data-i="' + pj.indexOf(x) + '" data-s="' + esc(short(x.amt)) + '" data-act="show-jar" data-id="' + esc(x.id) + '">' + inner + '</button>' : '<div class="pleg" data-i="' + pj.indexOf(x) + '" data-s="' + esc(short(x.amt)) + '">' + inner + '</div>';
     });
     var pieTile = '<section class="piebox" aria-label="Cơ cấu chi tiêu theo hũ">' +
-      (pj.length ? '<div class="pie" style="--n:' + pj.length + '"><div class="donut"><svg viewBox="0 0 42 42" aria-hidden="true">' + pieSeg + '</svg><div class="mid"><span class="eyebrow">Sinh hoạt phí</span><b class="num">' + short(TV.shp) + '</b></div></div><div class="plegs">' + pieLeg + '</div></div>' : '<p class="sub">Chưa có khoản chi nào.</p>') + '</section>';
+      (pj.length ? '<div class="pie" style="--n:' + pj.length + '"><div class="donut"><svg viewBox="0 0 42 42" aria-hidden="true">' + pieSeg + pieOver + '</svg><div class="mid"><span class="eyebrow">Sinh hoạt phí</span><b class="num">' + short(TV.shp) + '</b></div></div><div class="plegs">' + pieLeg + '</div></div>' : '<p class="sub">Chưa có khoản chi nào.</p>') + '</section>';
     var sm = (RAW.sum && RAW.sum.months) || {};
     var tr = monthIds().filter(function (id) { return id <= cur && (id === cur || (sm[id] && sm[id].n > 0)); }).slice(-12).map(function (id) { var pid = (+id.slice(0, 4) - 1) + id.slice(4), ps = sm[pid]; return { id: id, shp: id === cur ? T.shp : (+sm[id].shp || 0), prev: ps && ps.n > 0 ? (+ps.shp || 0) : null }; });
     var tmx = Math.max.apply(null, tr.map(function (x) { return Math.max(x.shp, x.prev || 0); }).concat([1]));
