@@ -462,6 +462,10 @@ select.field { height: 44px; }
 /* chữ ngày: iOS đặt nó sát mép trên khi tắt kiểu riêng, nên căn giữa theo chiều dọc bằng cả flex lẫn chiều cao dòng */
 .fg input[type="date"] { display: flex; align-items: center; text-align: left; line-height: 46px; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; line-height: 46px; min-height: 0; }
+/* Chrome trên máy tính: biểu tượng lịch có lề trái lớn sẵn, làm tràn ô ngày hẹp và bị cắt mất */
+/* đặt biểu tượng cố định sát mép phải, không chiếm chỗ của phần chữ ngày */
+.fg input[type="date"] { position: relative; }
+input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; margin: 0; padding: 0; opacity: 0.6; cursor: pointer; }
 .sheet .fg select, .fg select, select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' fill='none' stroke='%238E8E93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px; padding-right: 34px; text-overflow: ellipsis; }
 /* bảng nhập chỉ cao tới mép dưới phần nhìn thấy được, để hàng nút Lưu không chui xuống dưới thanh công cụ của Safari */
 .scrim { inset: 0 0 auto 0; height: 100vh; height: 100dvh; }
@@ -486,13 +490,13 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; l
     <div class="sheet-head"><h2 id="txTitle">Thêm khoản chi</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
     <div class="two">
       <div class="fg"><label for="txDate">Ngày</label><input type="date" id="txDate"></div>
-      <div class="fg"><label for="txAmt">Số tiền</label><input type="text" id="txAmt" inputmode="text" placeholder="17000+10000 hoặc 45k"></div>
-    </div>
-    <div class="splitline"><label class="sw"><input type="checkbox" id="txSplit"><span class="track"></span><span>Tách nhiều phần</span></label><div class="hint num" id="txAmtHint"></div></div>
-    <div class="two eq" id="noteRow">
       <div class="fg"><label for="txNote">Nội dung</label><input type="text" id="txNote" placeholder="Ăn trưa bánh mỳ"></div>
+    </div>
+    <div class="two eq" id="noteRow">
+      <div class="fg"><label for="txAmt">Số tiền</label><input type="text" id="txAmt" inputmode="text" placeholder="17000+10000 hoặc 45k"></div>
       <div class="fg" id="jarWrap"><label for="txJar">Hũ chi tiêu</label><select id="txJar"></select></div>
     </div>
+    <div class="splitline"><label class="sw"><input type="checkbox" id="txSplit"><span class="track"></span><span>Tách nhiều phần</span></label><div class="hint num" id="txAmtHint"></div></div>
     <div class="fg" id="splitWrap" hidden><span class="lab">Các phần</span>
       <div class="sp-parts" id="spParts"></div>
       <div class="sp-foot"><button type="button" class="linkbtn" data-act="sp-add">Thêm phần</button><span class="num" id="spSum"></span></div></div>
