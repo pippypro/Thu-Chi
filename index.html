@@ -305,8 +305,8 @@ button.row:hover .t { color: var(--link); }
 .abrow .sub { margin: 0; flex: 1 1 200px; }
 .gear svg { overflow: visible; }
 .gear .sdot { display: none; fill: var(--over); stroke: none; }
-.gear.dot .sdot { display: inline; }
-.abrow .linkbtn.dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--over); margin-right: 8px; vertical-align: 1px; }
+.gear.nobk .sdot { display: inline; }
+.abrow .linkbtn.nobk::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--over); margin-right: 8px; vertical-align: 1px; }
 .btn.danger { background: var(--danger, #D70015); color: #fff; }
 .pie { display: flex; align-items: center; justify-content: center; gap: 24px 77px; flex-wrap: wrap; }
 @media (max-width: 600px) { .pie .plegs { flex-basis: 100%; } }
@@ -1936,7 +1936,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   }
   /* may nay chua bat tu sao luu: cham do o nut Thiet lap va canh dong bat trong o Sao luu */
   function abMiss() { return !!(AB && AB.ok && AB.loaded && !AB.dir); }
-  function abMark() { var b = $('openSettings'), on = abMiss(); b.classList.toggle('dot', on); b.setAttribute('aria-label', on ? 'Thiết lập. Máy này chưa bật tự sao lưu' : 'Thiết lập'); }
+  function abMark() { var b = $('openSettings'), on = abMiss(); b.classList.toggle('nobk', on); b.setAttribute('aria-label', on ? 'Thiết lập. Máy này chưa bật tự sao lưu' : 'Thiết lập'); }
   function abShow() { abMark(); if (S.view === 'thiet-lap') render(); }
   function abInit() {
     if (!AB.ok) return;
@@ -2101,7 +2101,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
         h += AB.dir ? '<div class="abrow"><span class="sub num">Tự sao lưu mỗi ngày vào thư mục ' + esc(AB.dir.name) + (at ? ' · gần nhất ' + shortDay(at) : '') + '</span>' +
           (AB.perm === 'granted' ? '' : '<button type="button" class="linkbtn" data-act="ab-allow">Cho phép ghi</button>') +
           '<button type="button" class="linkbtn" data-act="ab-pick">Đổi thư mục</button><button type="button" class="linkbtn" data-act="ab-off">Tắt</button></div>' :
-          '<div class="abrow"><button type="button" class="linkbtn' + (abMiss() ? ' dot' : '') + '" data-act="ab-pick">Tự sao lưu vào thư mục ›</button></div>';
+          '<div class="abrow"><button type="button" class="linkbtn' + (abMiss() ? ' nobk' : '') + '" data-act="ab-pick">Tự sao lưu vào thư mục ›</button></div>';
       }
     }
     return h + '</section>' + window.__ttc.accountTile();
