@@ -362,6 +362,17 @@ td .linkbtn { margin-left: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) { .meter i, .chart .col i { transition: all .24s ease; } }
 :root[data-fs="s"] { --fs: 0.9; } :root[data-fs="l"] { --fs: 1.1; } :root[data-fs="xl"] { --fs: 1.2; } :root[data-fs="xs"] { --fs: 0.8; }
+/* ---------- bảng nhập khoản chi: gọn hơn trên điện thoại, hàng nút Lưu luôn dính đáy bảng ---------- */
+.labrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.labrow .linkbtn { font-size: calc(14px * var(--fs)); }
+#txForm .actions { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); z-index: 2; background: var(--sheet); box-shadow: 0 -1px 0 var(--sheet-line); margin: 0 -20px calc(-24px - env(safe-area-inset-bottom, 0px)); padding: 10px 20px calc(14px + env(safe-area-inset-bottom, 0px)); }
+#txForm .actions .btn { min-height: 44px; }
+@media (max-width: 600px) {
+  #txForm { gap: 12px; padding-top: 18px; }
+  #txForm .splitline { margin-top: -6px; }
+  #txForm .seg label > span { min-height: 36px; }
+  #txForm .fg { gap: 5px; }
+}
 /* ---------- tách một khoản chi thành nhiều phần ---------- */
 /* nút bật tắt nằm cùng dòng với dòng "= số tiền" dưới ô Số tiền, không chiếm thêm hàng */
 .splitline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -8px; min-height: 24px; }
@@ -374,7 +385,7 @@ td .linkbtn { margin-left: 8px; }
 .sw input:checked ~ span:last-child { color: var(--ink); }
 .sw input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* khi tách: hũ, người tiêu và loại chọn theo từng phần nên ẩn các ô chung đó */
-#txForm.is-split #jarWrap, #txForm.is-split #whoWrap, #txForm.is-split #kindWrap > .lab, #txForm.is-split #txKind { display: none; }
+#txForm.is-split #jarWrap, #txForm.is-split #whoWrap, #txForm.is-split #kindWrap { display: none; }
 #txForm.is-split #noteRow { grid-template-columns: 1fr; }
 .sp-parts { display: flex; flex-direction: column; gap: 12px; }
 .sp-row { display: grid; gap: 6px; }
@@ -475,15 +486,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; l
       <div class="sp-foot"><button type="button" class="linkbtn" data-act="sp-add">Thêm phần</button><span class="num" id="spSum"></span></div></div>
     <div class="fg" id="whoWrap"><span class="lab">Người tiêu</span>
       <div class="seg" id="whoSeg"></div></div>
-    <div class="fg"><span class="lab">Phương thức thanh toán</span>
+    <div class="fg"><div class="lab labrow"><span>Phương thức thanh toán</span><button type="button" class="linkbtn" data-go="thiet-lap" data-close="1">Sửa danh sách ›</button></div>
       <div class="seg" id="paySeg"></div></div>
     <div class="fg" id="kindWrap"><span class="lab">Loại</span>
       <div class="seg" id="txKind">
         <label><input type="radio" name="kind" id="kind-shp" value="shp" checked><span>Sinh hoạt phí</span></label>
         <label><input type="radio" name="kind" id="kind-other" value="other"><span>Trả hộ</span></label>
         <label><input type="radio" name="kind" id="kind-none" value="none"><span>Ngoài sinh hoạt phí</span></label>
-      </div>
-      <button type="button" class="linkbtn" data-go="thiet-lap" data-close="1" style="align-self:flex-start">Sửa danh sách người tiêu, PTTT ›</button></div>
+      </div></div>
     <div class="actions"><button type="button" class="linkbtn danger" id="txDelete" data-act="del-tx" hidden>Xoá khoản này</button><span class="spacer"></span><button class="btn ghost" type="submit" id="txSaveMore">Lưu và thêm</button><button class="btn" type="submit" id="txSave">Lưu</button></div>
   </form>
   <form class="sheet" id="jarForm" hidden autocomplete="off">
@@ -866,7 +876,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       var total = sum(parts, function (x) { return x.amt; }), note = (t.note || 'Không ghi nội dung').replace(/\s*\n\s*/g, ', ');
       out += '<div class="spl"><button type="button" class="row txr" data-act="edit-tx" data-id="' + esc(t.id) + '" aria-label="' + esc(note + ', tách ' + all + ' phần, ' + payName(t.pay) + ', ' + vnd(total)) + '">' + spBar(parts) +
         '<span class="main one"><span class="nm">' + esc(note) + '</span><span class="mini">' + (parts.length < all ? parts.length + '/' + all : all) + ' phần</span></span><span class="ta"><span class="tagc">' + payTag(t.pay) + '</span><span class="amt num">' + bare(total) + '</span></span></button>' +
-        parts.map(function (x) { return '<button type="button" class="part" data-act="edit-tx" data-id="' + esc(x.id) + '" aria-label="' + esc((x.pn ? x.pn + ', ' : '') + partLabel(x) + ', ' + whoName(x.who) + ', ' + vnd(x.amt)) + '">' + wbar(x.who) + '<span class="pl">' + esc(x.pn ? x.pn + ' · ' + partLabel(x) : partLabel(x)) + '</span><span class="pa num">' + bare(x.amt) + '</span></button>'; }).join('') + '</div>';
+        parts.map(function (x) { return '<button type="button" class="part" data-act="edit-tx" data-id="' + esc(x.id) + '" aria-label="' + esc((x.pn ? x.pn + ', ' : '') + partLabel(x) + ', ' + whoName(x.who) + ', ' + vnd(x.amt)) + '">' + wbar(x.who) + '<span class="pl">' + esc(x.pn || partLabel(x)) + '</span><span class="pa num">' + bare(x.amt) + '</span></button>'; }).join('') + '</div>';
     });
     return out;
   }
