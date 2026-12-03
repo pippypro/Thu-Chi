@@ -301,6 +301,12 @@ button.row:hover .t { color: var(--link); }
 .split i { display: block; height: 100%; }
 .piebox { padding: 12px 20px; }
 .bkbtns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.abrow { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: baseline; margin-top: 14px; }
+.abrow .sub { margin: 0; flex: 1 1 200px; }
+.gear svg { overflow: visible; }
+.gear .sdot { display: none; fill: var(--over); stroke: none; }
+.gear.dot .sdot { display: inline; }
+.abrow .linkbtn.dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--over); margin-right: 8px; vertical-align: 1px; }
 .btn.danger { background: var(--danger, #D70015); color: #fff; }
 .pie { display: flex; align-items: center; justify-content: center; gap: 24px 77px; flex-wrap: wrap; }
 @media (max-width: 600px) { .pie .plegs { flex-basis: 100%; } }
@@ -490,7 +496,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; righ
   <span class="mwrap"><button type="button" class="mnav" id="prevMonth" data-act="prev-month" aria-label="Tháng trước">‹</button><button type="button" class="month num" id="monthLabel" data-act="toggle-range"></button><button type="button" class="mnav" id="nextMonth" data-act="next-month" aria-label="Tháng sau">›</button></span>
   <nav class="tabs" id="tabsTop" aria-label="Màn hình"></nav>
   <span class="spacer"></span>
-  <button type="button" class="gear" id="openSettings" data-go="thiet-lap" aria-label="Thiết lập"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Thiết lập</span></button>
+  <button type="button" class="gear" id="openSettings" data-go="thiet-lap" aria-label="Thiết lập"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/><circle class="sdot" cx="22" cy="2.5" r="3.4"/></svg><span>Thiết lập</span></button>
   <button class="btn sm" type="button" data-act="add-tx">Thêm khoản chi</button>
 </div></header>
 
@@ -1284,6 +1290,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     $('nextMonth').setAttribute('aria-label', ix === ids.length - 1 ? 'Tạo tháng mới' : 'Tháng sau');
     $('nextMonth').textContent = ix === ids.length - 1 ? '+' : '›';
     $('openSettings').setAttribute('aria-current', S.view === 'thiet-lap' ? 'page' : 'false');
+    abMark();
     ['tabsTop', 'tabsBottom'].forEach(function (id) {
       $(id).innerHTML = VIEWS.map(function (v) {
         return '<button type="button" data-go="' + v[0] + '"' + (v[0] === S.view ? ' aria-current="page"' : '') + '>' + (id === 'tabsBottom' ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + v[2] + '</svg>' : '') + '<span>' + v[1] + '</span></button>';
@@ -1720,6 +1727,9 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       write('months/' + last, 'delete').then(function () { return write('meta/summary', 'update', wrap('months', last, null)); }).then(function () { toast('Đã xoá ' + monthName(last).toLowerCase()); }, function () {});
     }
     else if (act === 'bk-export') exportData();
+    else if (act === 'ab-pick') abPick();
+    else if (act === 'ab-allow') abAllow();
+    else if (act === 'ab-off') abOff();
     else if (act === 'bk-xlsx') exportXlsx();
     else if (act === 'bk-pick') { $('bkFile').value = ''; $('bkFile').click(); }
     else if (act === 'bk-cancel') { BK = null; render(); }
@@ -1829,7 +1839,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     use.then(function (ns) {
       if (!ns) { clearTimeout(slowTimer); status = 'nodb'; render(); return; }
       db = ns; status = 'ready';
-      db.doc('meta/config').onSnapshot(function (s) { RAW.cfg = s.exists ? s.data() : {}; refresh(); }, onErr);
+      db.doc('meta/config').onSnapshot(function (s) { RAW.cfg = s.exists ? s.data() : {}; refresh(); abRun(); }, onErr);
       db.doc('meta/jars').onSnapshot(function (s) { RAW.jars = s.exists ? s.data() : {}; refresh(); }, onErr);
       db.doc('assets/main').onSnapshot(function (s) { RAW.assets = s.exists ? s.data() : {}; }, onErr);
       db.doc('meta/summary').onSnapshot(function (s) {
@@ -1902,14 +1912,79 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     for (var k in docs) if (k.indexOf('months/') === 0) { m++; var tx = (docs[k] && docs[k].tx) || {}; for (var t in tx) if (tx[t]) n++; }
     return { months: m, tx: n };
   }
+  function bkDay(d) { var pad = function (x) { return (x < 10 ? '0' : '') + x; }; return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function bkGather() {
+    var paths = bkPaths(), docs = {};
+    return Promise.all(paths.map(function (p) { return db.doc(p).get().then(function (s) { if (s.exists) docs[p] = s.data(); }); })).then(function () {
+      var d = new Date();
+      return { day: bkDay(d), name: 'tong-thu-chi-' + bkDay(d) + '.json', text: JSON.stringify({ app: 'tong-thu-chi', v: 1, at: d.toISOString(), docs: docs }, null, 1) };
+    });
+  }
+  /* ---------- tu sao luu: moi ngay mot file vao thu muc da chon tren may (vi du thu muc OneDrive), giu 30 ngay gan nhat.
+     Quyen ghi thu muc do trinh duyet cua tung may giu (IndexedDB); ngay sao luu gan nhat luu chung o meta/config.bkAt de may khac khong ghi lai. ---------- */
+  var AB = { ok: false, dir: null, perm: '', busy: false, asked: false, loaded: false };
+  try { AB.ok = !!window.showDirectoryPicker && !!window.indexedDB && window.self === window.top; } catch (e) {}
+  function abStore(mode, fn) {
+    return new Promise(function (res, rej) {
+      var rq = indexedDB.open('ttc-backup', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
+      rq.onerror = function () { rej(rq.error); };
+      rq.onsuccess = function () {
+        try { var tx = rq.result.transaction('kv', mode), r = fn(tx.objectStore('kv')); tx.oncomplete = function () { res(r && r.result); }; tx.onerror = tx.onabort = function () { rej(tx.error); }; } catch (e) { rej(e); }
+      };
+    });
+  }
+  /* may nay chua bat tu sao luu: cham do o nut Thiet lap va canh dong bat trong o Sao luu */
+  function abMiss() { return !!(AB && AB.ok && AB.loaded && !AB.dir); }
+  function abMark() { var b = $('openSettings'), on = abMiss(); b.classList.toggle('dot', on); b.setAttribute('aria-label', on ? 'Thiết lập. Máy này chưa bật tự sao lưu' : 'Thiết lập'); }
+  function abShow() { abMark(); if (S.view === 'thiet-lap') render(); }
+  function abInit() {
+    if (!AB.ok) return;
+    abStore('readonly', function (st) { return st.get('dir'); }).then(function (h) {
+      if (!h || !h.queryPermission) { AB.loaded = true; abShow(); return; }
+      AB.dir = h; AB.loaded = true;
+      return h.queryPermission({ mode: 'readwrite' }).then(function (p) { AB.perm = p; abShow(); abRun(); });
+    }).catch(function () { AB.loaded = true; abShow(); });
+  }
+  function abDue() { return !!(AB.dir && RAW.cfg && RAW.cfg.people && RAW.sum && monthIds().length && (RAW.cfg.bkAt || '') < bkDay(new Date())); }
+  function abRun(force) {
+    if (!AB.dir || AB.perm !== 'granted' || AB.busy || !db || !(force || abDue())) return;
+    AB.busy = true;
+    var dir = AB.dir, day;
+    bkGather().then(function (g) {
+      day = g.day;
+      return dir.getFileHandle(g.name, { create: true }).then(function (fh) { return fh.createWritable(); }).then(function (w) { return w.write(g.text).then(function () { return w.close(); }); });
+    }).then(function () {
+      /* don cac ban cu hon 30 ngay; chi dung toi file dung mau ten cua app */
+      var lim = new Date(); lim.setDate(lim.getDate() - 30); var min = bkDay(lim), old = [];
+      var it = dir.keys(), step = function () { return it.next().then(function (r) { if (r.done) return; var m = /^tong-thu-chi-(\d{4}-\d{2}-\d{2})\.json$/.exec(r.value); if (m && m[1] < min) old.push(r.value); return step(); }); };
+      return step().then(function () { return Promise.all(old.map(function (n) { return dir.removeEntry(n); })); }).catch(function () {});
+    }).then(function () {
+      AB.busy = false;
+      if (RAW.cfg && RAW.cfg.people) write('meta/config', 'update', { bkAt: day });
+      toast('Đã sao lưu vào thư mục ' + dir.name); abShow();
+    }, function () { AB.busy = false; AB.perm = ''; toast('Chưa ghi được bản sao lưu vào thư mục.'); abShow(); });
+  }
+  function abPick() {
+    if (!AB.ok) return;
+    window.showDirectoryPicker({ mode: 'readwrite', id: 'ttc-backup' }).then(function (h) {
+      AB.dir = h; AB.perm = 'granted';
+      abStore('readwrite', function (st) { return st.put(h, 'dir'); }).catch(function () {});
+      abShow(); abRun(true);
+    }, function () {});
+  }
+  function abAllow() {
+    if (!AB.dir) return;
+    AB.dir.requestPermission({ mode: 'readwrite' }).then(function (p) { AB.perm = p; abShow(); abRun(); }, function () {});
+  }
+  function abOff() { AB.dir = null; AB.perm = ''; abStore('readwrite', function (st) { return st['delete']('dir'); }).catch(function () {}); abShow(); }
+  /* trinh duyet chi cho xin lai quyen ghi khi nguoi dung vua bam: xin mot lan o cu bam dau tien neu hom nay chua co ban sao */
+  document.addEventListener('click', function () { if (AB.dir && AB.perm === 'prompt' && !AB.asked && abDue()) { AB.asked = true; abAllow(); } }, true);
   function exportData() {
     if (BK_BUSY || !db) return;
     BK_BUSY = true; toast('Đang gom dữ liệu');
-    var paths = bkPaths(), docs = {};
-    Promise.all(paths.map(function (p) { return db.doc(p).get().then(function (s) { if (s.exists) docs[p] = s.data(); }); })).then(function () {
-      var d = new Date(), pad = function (x) { return (x < 10 ? '0' : '') + x; };
-      var name = 'tong-thu-chi-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
-      var text = JSON.stringify({ app: 'tong-thu-chi', v: 1, at: d.toISOString(), docs: docs }, null, 1);
+    bkGather().then(function (g) {
+      var name = g.name, text = g.text;
       var use = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
       return use.then(function (dl) {
         if (dl) return dl.save({ filename: name, data: text }).then(function () { toast('Đã xuất ' + name); });
@@ -2021,6 +2096,13 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
         '<div class="bkbtns"><button type="button" class="btn sm danger" data-act="bk-restore">Khôi phục từ bản này</button><button type="button" class="btn sm ghost" data-act="bk-cancel">Huỷ</button></div>';
     } else {
       h += '<div class="bkbtns"><button type="button" class="btn sm" data-act="bk-export">Xuất dữ liệu</button><button type="button" class="btn sm ghost" data-act="bk-xlsx">Xuất Excel</button><button type="button" class="btn sm ghost" data-act="bk-pick">Khôi phục từ file</button></div>';
+      if (AB.ok) {
+        var at = RAW.cfg && RAW.cfg.bkAt;
+        h += AB.dir ? '<div class="abrow"><span class="sub num">Tự sao lưu mỗi ngày vào thư mục ' + esc(AB.dir.name) + (at ? ' · gần nhất ' + shortDay(at) : '') + '</span>' +
+          (AB.perm === 'granted' ? '' : '<button type="button" class="linkbtn" data-act="ab-allow">Cho phép ghi</button>') +
+          '<button type="button" class="linkbtn" data-act="ab-pick">Đổi thư mục</button><button type="button" class="linkbtn" data-act="ab-off">Tắt</button></div>' :
+          '<div class="abrow"><button type="button" class="linkbtn' + (abMiss() ? ' dot' : '') + '" data-act="ab-pick">Tự sao lưu vào thư mục ›</button></div>';
+      }
     }
     return h + '</section>' + window.__ttc.accountTile();
   }
@@ -2028,6 +2110,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   applyTheme();
   applyFs();
   start();
+  abInit();
 })();
 </script>
 <script type="module">
