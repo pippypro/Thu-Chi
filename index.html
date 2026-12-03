@@ -376,8 +376,11 @@ td .linkbtn { margin-left: 8px; }
 /* khi tách: hũ, người tiêu và loại chọn theo từng phần nên ẩn các ô chung đó */
 #txForm.is-split #jarWrap, #txForm.is-split #whoWrap, #txForm.is-split #kindWrap > .lab, #txForm.is-split #txKind { display: none; }
 #txForm.is-split #noteRow { grid-template-columns: 1fr; }
-.sp-parts { display: flex; flex-direction: column; gap: 8px; }
-.sp-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+.sp-parts { display: flex; flex-direction: column; gap: 12px; }
+.sp-row { display: grid; gap: 6px; }
+.sp-l { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.fg .sp-l > .sp-name, .fg .sp-l > .sp-jar { flex: 1 1 0; min-width: 0; width: auto; }
+.fg .sp-l > .sp-amt { flex: none; width: 150px; text-align: right; }
 .fg .sp-row input[type="text"], .fg .sp-row select { min-height: 40px; height: 40px; padding: 0 10px; font-size: calc(15px * var(--fs)); }
 .fg .sp-row select { padding-right: 26px; background-position: right 9px center; background-size: 10px 7px; }
 .sp-row select:disabled { opacity: 0.35; }
@@ -727,7 +730,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     for (var id in o) {
       var t = o[id]; if (!t) continue;
       var d = +t.d || 1;
-      out.push({ id: id, mid: mid, d: d, date: mid + '-' + pad(d), who: t.who || 'none', jar: t.jar || null, note: t.note || '', amt: +t.amt || 0, pay: t.pay || 'na', expr: t.expr || null, g: t.g || null, sp: t.sp || null, sn: +t.sn || 0 });
+      out.push({ id: id, mid: mid, d: d, date: mid + '-' + pad(d), who: t.who || 'none', jar: t.jar || null, note: t.note || '', amt: +t.amt || 0, pay: t.pay || 'na', expr: t.expr || null, g: t.g || null, sp: t.sp || null, sn: +t.sn || 0, pn: t.sp ? (t.pn || '') : '' });
     }
     return out;
   }
@@ -859,11 +862,11 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       seen[t.sp] = 1;
       var parts = items.filter(function (x) { return x.sp === t.sp; }).sort(bySn), all = spAll(t).length;
       /* bộ lọc chỉ để lại một phần: hiện như dòng thường, kèm ghi chú nó là một phần của khoản lớn hơn */
-      if (parts.length < 2) { out += txRow(t, false, all > 1 ? '1/' + all + ' phần' : ''); return; }
+      if (parts.length < 2) { out += txRow(t, false, all > 1 ? (t.pn ? t.pn + ', ' : '') + '1/' + all + ' phần' : ''); return; }
       var total = sum(parts, function (x) { return x.amt; }), note = (t.note || 'Không ghi nội dung').replace(/\s*\n\s*/g, ', ');
       out += '<div class="spl"><button type="button" class="row txr" data-act="edit-tx" data-id="' + esc(t.id) + '" aria-label="' + esc(note + ', tách ' + all + ' phần, ' + payName(t.pay) + ', ' + vnd(total)) + '">' + spBar(parts) +
         '<span class="main one"><span class="nm">' + esc(note) + '</span><span class="mini">' + (parts.length < all ? parts.length + '/' + all : all) + ' phần</span></span><span class="ta"><span class="tagc">' + payTag(t.pay) + '</span><span class="amt num">' + bare(total) + '</span></span></button>' +
-        parts.map(function (x) { return '<button type="button" class="part" data-act="edit-tx" data-id="' + esc(x.id) + '" aria-label="' + esc(partLabel(x) + ', ' + whoName(x.who) + ', ' + vnd(x.amt)) + '">' + wbar(x.who) + '<span class="pl">' + esc(partLabel(x)) + '</span><span class="pa num">' + bare(x.amt) + '</span></button>'; }).join('') + '</div>';
+        parts.map(function (x) { return '<button type="button" class="part" data-act="edit-tx" data-id="' + esc(x.id) + '" aria-label="' + esc((x.pn ? x.pn + ', ' : '') + partLabel(x) + ', ' + whoName(x.who) + ', ' + vnd(x.amt)) + '">' + wbar(x.who) + '<span class="pl">' + esc(x.pn ? x.pn + ' · ' + partLabel(x) : partLabel(x)) + '</span><span class="pa num">' + bare(x.amt) + '</span></button>'; }).join('') + '</div>';
     });
     return out;
   }
@@ -876,7 +879,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       if (S.jar && t.jar !== S.jar) return false;
       if (S.pay && t.pay !== S.pay) return false;
       if (S.day && t.date !== S.day) return false;
-      if (q && t.note.toLowerCase().indexOf(q) < 0) return false;
+      if (q && t.note.toLowerCase().indexOf(q) < 0 && t.pn.toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     /* the PTTT va so tien chung mot cot: rong vua du cho dong can nhieu cho nhat, nen the dung sat so tien het muc ma van thang hang */
@@ -897,7 +900,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var byDay = {};
     list.forEach(function (t) { (byDay[t.date] = byDay[t.date] || []).push(t); });
     return head + Object.keys(byDay).sort().reverse().map(function (k) {
-      var items = byDay[k];
+      var items = byDay[k].slice().reverse(); /* trong một ngày: khoản nhập sau nằm trên */
       return '<div class="daygrp"><div class="day"><b>' + dayLabelK(k) + '</b><span class="num">' + bare(sum(items, function (t) { return t.amt; })) + '</span></div><section class="tile txt"><div class="rows">' + dayRows(items) + '</div></section></div>';
     }).join('');
   }
@@ -1331,7 +1334,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   function ready() { if (!D) { toast('Dữ liệu chưa tải xong'); return false; } return true; }
 
   /* ---------- tách một khoản chi thành nhiều phần (trong bảng nhập) ----------
-     S.parts = [{ amt: chữ đang gõ, jar, who, id: mã khoản chi cũ nếu đang sửa }]. Ngày, nội dung, PTTT và tổng tiền dùng chung. */
+     S.parts = [{ amt: chữ đang gõ, pn: tên phần, jar, who, id: mã khoản chi cũ nếu đang sửa }]. Ngày, nội dung, PTTT và tổng tiền dùng chung. */
   function spOn() { return $('txSplit').checked; }
   function spNum(raw) { raw = String(raw || '').trim(); return raw ? calc(raw) : 0; }
   function spSum() {
@@ -1348,10 +1351,11 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var who = ppl.concat([{ id: 'other', name: 'Trả hộ' }]);
     $('spParts').innerHTML = S.parts.map(function (p, i) {
       var n = i + 1;
-      return '<div class="sp-row"><input type="text" inputmode="text" class="sp-amt" data-i="' + i + '" value="' + esc(p.amt) + '" placeholder="Số tiền" aria-label="Số tiền phần ' + n + '">' +
+      return '<div class="sp-row"><div class="sp-l"><input type="text" class="sp-name" data-i="' + i + '" value="' + esc(p.pn || '') + '" placeholder="Tên phần ' + n + '" aria-label="Tên phần ' + n + '" maxlength="80" autocomplete="off">' +
+        '<input type="text" inputmode="text" class="sp-amt" data-i="' + i + '" value="' + esc(p.amt) + '" placeholder="Số tiền" aria-label="Số tiền phần ' + n + '"></div><div class="sp-l">' +
         '<select class="sp-jar" data-i="' + i + '" aria-label="Hũ của phần ' + n + '"' + (p.who === 'other' ? ' disabled' : '') + '>' + (jl.length ? '' : opt('', 'Chưa có hũ', '')) + jl.map(function (j) { return opt(j.id, j.name, p.jar); }).join('') + '</select>' +
         '<span class="sp-whos">' + who.map(function (x) { return '<button type="button" class="sp-who' + (x.id === p.who ? ' on' : '') + '" data-act="sp-who" data-i="' + i + '" data-id="' + esc(x.id) + '" aria-label="' + esc(x.name) + ', phần ' + n + '" aria-pressed="' + (x.id === p.who ? 'true' : 'false') + '">' + av(x.id, 'sm') + '</button>'; }).join('') + '</span>' +
-        '<button type="button" class="sp-del" data-act="sp-del" data-i="' + i + '" aria-label="Bỏ phần ' + n + '"' + (S.parts.length <= 2 ? ' disabled' : '') + '>×</button></div>';
+        '<button type="button" class="sp-del" data-act="sp-del" data-i="' + i + '" aria-label="Bỏ phần ' + n + '"' + (S.parts.length <= 2 ? ' disabled' : '') + '>×</button></div></div>';
     }).join('');
     spSum();
   }
@@ -1392,7 +1396,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     S.jarTouched = !!t; loadHistory(); /* khoản đang sửa giữ nguyên hũ, chỉ gợi ý cho khoản mới */
     if (grp) radio('kind', 'shp');
     syncKind(); hint($('txAmtHint'), $('txAmt').value);
-    setSplit(!!grp, grp ? grp.map(function (x) { return { amt: x.expr || String(x.amt), jar: x.jar, who: isShp(x) ? x.who : 'other', id: x.id }; }) : null);
+    setSplit(!!grp, grp ? grp.map(function (x) { return { amt: x.expr || String(x.amt), jar: x.jar, who: isShp(x) ? x.who : 'other', id: x.id, pn: x.pn || '' }; }) : null);
     openSheet('txForm');
     if (!t) $('txAmt').focus();
   }
@@ -1459,11 +1463,11 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       var sp = (old && old.sp) || newId('s');
       S.parts.forEach(function (p, i) {
         var pid = p.id || (i === 0 && S.editTx && !S.editSplit ? S.editTx : newId('t')), po = p.id ? findTx(p.id) : (i === 0 ? old : null);
-        put[pid] = { d: d, who: p.who, jar: p.who === 'other' ? null : (p.jar || null), note: note, amt: vals[i], pay: pay, expr: exprOf(p.amt), g: po ? po.g : null, sp: sp, sn: i };
+        put[pid] = { d: d, who: p.who, jar: p.who === 'other' ? null : (p.jar || null), note: note, amt: vals[i], pay: pay, expr: exprOf(p.amt), g: po ? po.g : null, sp: sp, sn: i, pn: String(p.pn || '').trim() || null };
       });
       rec = { pay: pay };
     } else {
-      rec = { d: d, who: kind === 'shp' ? (radioVal('who') || (people(false)[0] || { id: 'kl' }).id) : kind, jar: kind === 'shp' ? ($('txJar').value || null) : null, note: note, amt: amt, pay: pay, expr: exprOf($('txAmt').value), g: old ? old.g : null, sp: null, sn: null };
+      rec = { d: d, who: kind === 'shp' ? (radioVal('who') || (people(false)[0] || { id: 'kl' }).id) : kind, jar: kind === 'shp' ? ($('txJar').value || null) : null, note: note, amt: amt, pay: pay, expr: exprOf($('txAmt').value), g: old ? old.g : null, sp: null, sn: null, pn: null };
       put[id] = rec;
     }
     /* khoản chi nằm ở tháng của ngày đã chọn; đổi ngày sang tháng khác thì chuyển khoản chi theo */
@@ -1669,6 +1673,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var id = e.target.id;
     if (id === 'fQ') { S.q = e.target.value; if (D) $('txList').innerHTML = txListHtml(); }
     else if (id === 'txAmt') { hint($('txAmtHint'), e.target.value); if (spOn()) spSum(); }
+    else if (e.target.classList.contains('sp-name')) { var pnm = S.parts[+e.target.getAttribute('data-i')]; if (pnm) pnm.pn = e.target.value; }
     else if (e.target.classList.contains('sp-amt')) { var pi = S.parts[+e.target.getAttribute('data-i')]; if (pi) { pi.amt = e.target.value; spSum(); } }
     else if (id === 'txNote') autoJar();
     else if (id === 'itemAmt') hint($('itemHint'), e.target.value);
