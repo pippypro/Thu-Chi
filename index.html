@@ -669,7 +669,15 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   var COLORS = { red: ['Đỏ', '#E5484D'], coral: ['San hô', '#FF7A59'], orange: ['Cam', '#F2890C'], yellow: ['Vàng', '#D9A400'], lime: ['Xanh nõn chuối', '#8FBF2F'], green: ['Xanh lá', '#30B15C'], olive: ['Ô liu', '#7D8F3A'], mint: ['Bạc hà', '#3CC7A6'], teal: ['Xanh ngọc', '#1AA6A6'], sky: ['Xanh da trời', '#40A9E0'], blue: ['Xanh dương', '#0A84FF'], navy: ['Xanh navy', '#2F5DA8'], indigo: ['Chàm', '#5E5CE6'], purple: ['Tím', '#8E5BD9'], magenta: ['Tím hồng', '#C84BC2'], pink: ['Hồng', '#E0508C'], brown: ['Nâu', '#A2764B'], gray: ['Xám', '#8E8E93'],
     /* nhóm tông tối, hiện thành hàng riêng trong bảng chọn */
     wine: ['Rượu vang', '#5E1522'], clay: ['Đất nung', '#6E2E14'], earth: ['Nâu đất', '#45301C'], moss: ['Rêu', '#33421C'], emerald: ['Lục bảo đậm', '#0F4A35'], petrol: ['Cổ vịt', '#0E4049'], night: ['Xanh đêm', '#12264A'], deepviolet: ['Tím than', '#2E1F52'], plum: ['Mận', '#521A42'], graphite: ['Than chì', '#2B2B2E'] };
-  function hexOf(key, id) { var v = (cfgDoc()[key] || {})[id]; return v && COLORS[v.color] ? COLORS[v.color][1] : ''; }
+  /* chua tung chon mau (color chua co trong du lieu) thi lay mau mac dinh theo thu tu; da chon "Khong mau" (color = '') thi de trong */
+  var DEF_COLORS = { people: ['blue', 'coral', 'mint', 'orange', 'indigo', 'lime'], pays: ['green', 'sky', 'teal', 'orange', 'indigo', 'red'] };
+  function colorKey(key, id) {
+    var o = cfgDoc()[key] || {}, v = o[id]; if (!v) return '';
+    if (v.color != null) return COLORS[v.color] ? v.color : '';
+    var ids = Object.keys(o).filter(function (k) { return o[k]; }).sort(function (a, b) { return (+o[a].o || 0) - (+o[b].o || 0) || (a < b ? -1 : 1); }), d = DEF_COLORS[key];
+    return d ? d[ids.indexOf(id) % d.length] : '';
+  }
+  function hexOf(key, id) { var k = colorKey(key, id); return k ? COLORS[k][1] : ''; }
   function dot(key, id) { var h = hexOf(key, id); return h ? '<i class="dot" style="background:' + h + '"></i>' : ''; }
   /* người tiêu hiện bằng vòng tròn chữ cái đầu; PTTT hiện bằng nhãn nền màu nhạt. Chưa chọn màu thì dùng xám trung tính. */
   function av(id, cls) {
@@ -682,7 +690,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   function cfgDoc() { return (RAW.cfg && RAW.cfg.people && RAW.cfg.pays) ? RAW.cfg : DEF; }
   function cfgList(key, all) {
     var o = cfgDoc()[key] || {}, out = [];
-    for (var id in o) { var v = o[id]; if (!v || (!all && v.off)) continue; out.push({ id: id, name: v.name || 'Chưa đặt tên', o: +v.o || 0, off: !!v.off, card: !!v.card, color: COLORS[v.color] ? v.color : '' }); }
+    for (var id in o) { var v = o[id]; if (!v || (!all && v.off)) continue; out.push({ id: id, name: v.name || 'Chưa đặt tên', o: +v.o || 0, off: !!v.off, card: !!v.card, color: colorKey(key, id) }); }
     out.sort(function (a, b) { return a.o - b.o || (a.id < b.id ? -1 : 1); });
     return out;
   }
@@ -1120,7 +1128,8 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       '<section class="tile"><div class="tile-head"><p class="eyebrow">Tổng thu tháng ' + D.month.m + '</p><button type="button" class="linkbtn" data-act="add-item" data-kind="income">Thêm khoản thu</button></div><p class="big num">' + vnd(T.income) + '</p><div class="rows" style="margin-top:20px">' +
       (D.income.length ? D.income.map(function (i) { return itemRow('income', i); }).join('') : '<p class="sub">Chưa ghi khoản thu nào.</p>') + '</div></section>' +
       '<section class="tile"><div class="tile-head"><h2>Phân bổ thu nhập</h2><button type="button" class="linkbtn" data-act="add-item" data-kind="alloc">Thêm mục</button></div><div class="split">' +
-      D.alloc.map(function (a, i) { return '<i style="width:' + pct(a.amt, T.income) + '%;background:' + shades[i % 3] + '"></i>'; }).join('') + '<i style="width:' + pct(rest, T.income) + '%;background:var(--accent)"></i></div>' +
+      '<i style="width:' + pct(alloc, T.income) + '%;background:' + (rest < 0 ? 'var(--over)' : 'var(--ink2)') + '"></i><i style="width:' + pct(rest, T.income) + '%;background:var(--accent)"></i></div>' +
+      '<div class="legend num"><span><i style="background:' + (rest < 0 ? 'var(--over)' : 'var(--ink2)') + '"></i>Đã phân bổ ' + short(alloc) + '</span><span><i style="background:var(--accent)"></i>Còn lại ' + short(rest) + '</span></div>' +
       '<div class="rows" style="margin-top:16px">' + D.alloc.map(function (a) { return itemRow('alloc', { id: a.id, label: a.label, amt: a.amt, m: share(a.amt) }); }).join('') +
       '<div class="row"><span class="main"><span class="t">Sinh hoạt phí K+L và Sushi</span><span class="m num">' + share(rest) + ', phần còn lại sau phân bổ</span></span><span class="amt num' + (rest < 0 ? ' warn' : '') + '">' + vnd(rest) + '</span></div></div></section></div>';
   }
