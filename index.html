@@ -292,6 +292,8 @@ h2 { font-size: calc(19px * var(--fs)); font-weight: 600; line-height: 1.25; let
 .row .amt small { display: block; font-size: calc(12px * var(--fs)); font-weight: 400; color: var(--ink2); }
 button.row:hover .t { color: var(--link); }
 .jar .meter { margin-top: 8px; }
+/* man hinh rong: danh sach hu chia hai cot de thanh tien do khong keo dai het chieu ngang */
+@media (min-width: 860px) { .rows.jcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; align-items: start; } .rows.jcols > .row:nth-child(2) { border-top: 0; padding-top: 0; } }
 .jar .line { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .jar .line .n { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .jar .line .v { font-size: calc(14px * var(--fs)); color: var(--ink2); white-space: nowrap; }
@@ -1094,7 +1096,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var T = totals(), un = sum(D.tx.filter(function (t) { return isShp(t) && !t.jar; }), function (t) { return t.amt; });
     return (monthTag() ? '<div class="pagehead">' + monthTag() + '</div>' : '') +
       '<section class="tile"><p class="eyebrow">Đã chi trên tổng budget</p><p class="big num">' + vnd(T.shp) + '</p><p class="sub num">' + (T.budget > 0 ? 'Budget ' + vnd(T.budget) + ' cho ' + D.jars.length + ' hũ' : 'Tháng này chưa đặt budget') + (un ? '. Chưa chọn hũ: ' + vnd(un) : '') + '</p>' + meter(T.shp, T.budget) + '</section>' +
-      '<section class="tile"><div class="tile-head"><h2>Từng hũ</h2><button type="button" class="linkbtn" data-act="add-jar">Thêm hũ</button></div><div class="rows">' +
+      '<section class="tile"><div class="tile-head"><h2>Từng hũ</h2><button type="button" class="linkbtn" data-act="add-jar">Thêm hũ</button></div><div class="rows jcols">' +
       (D.jars.length ? D.jars.map(function (j, i) { var a = T.byJar[j.id] || 0; return { j: j, i: i, ov: j.budget > 0 && a > j.budget ? a - j.budget : 0 }; }).sort(function (x, y) { return y.ov - x.ov || x.i - y.i; }).map(function (x) { return jarRow(x.j, T, true); }).join('') : '<p class="sub">Chưa có hũ nào.</p>') + '</div></section>';
   }
 
