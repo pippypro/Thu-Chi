@@ -727,6 +727,8 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     if (a >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' tr';
     return Math.round(n / 1e3) + 'k';
   }
+  /* phan tram hien cho nguoi xem: mot so sau dau phay, vi du 0,3% */
+  function p1(x) { return (+x || 0).toFixed(1).replace('.', ','); }
   function pct(a, b) { return b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : (a > 0 ? 100 : 0); }
   function sum(list, f) { var s = 0; for (var i = 0; i < list.length; i++) s += f(list[i]); return s; }
   function isShp(t) { return t.who !== 'other' && t.who !== 'none'; }
@@ -918,7 +920,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       /* hu vuot han muc: vien do ben ngoai lat + icon cham than canh ten */
       if (x.over && len > 1.2) pieOver += '<circle class="ov" cx="21" cy="21" r="20.3" stroke-dasharray="' + ((len - 1) * OVK).toFixed(2) + ' ' + ((101 - len) * OVK).toFixed(2) + '" stroke-dashoffset="' + (-(pieAcc + 0.5) * OVK).toFixed(2) + '" data-i="' + pj.indexOf(x) + '"/>';
       pieAcc += pc;
-      var inner = '<i style="background:' + x.c + '"></i><span class="nw"><span class="n">' + esc(x.name) + '</span>' + (x.over ? '<svg class="ovi" viewBox="0 0 16 16" role="img" aria-label="Vượt hạn mức"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.4v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.2" r="1" fill="currentColor"/></svg>' : '') + '</span><span class="p num">' + pc.toFixed(0) + '%</span><span class="v num">' + vnd(x.amt) + '</span>';
+      var inner = '<i style="background:' + x.c + '"></i><span class="nw"><span class="n">' + esc(x.name) + '</span>' + (x.over ? '<svg class="ovi" viewBox="0 0 16 16" role="img" aria-label="Vượt hạn mức"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.4v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.2" r="1" fill="currentColor"/></svg>' : '') + '</span><span class="p num">' + p1(pc) + '%</span><span class="v num">' + vnd(x.amt) + '</span>';
       pieLeg += x.id ? '<button type="button" class="pleg" data-i="' + pj.indexOf(x) + '" data-s="' + esc(short(x.amt)) + '" data-act="show-jar" data-id="' + esc(x.id) + '">' + inner + '</button>' : '<div class="pleg" data-i="' + pj.indexOf(x) + '" data-s="' + esc(short(x.amt)) + '">' + inner + '</div>';
     });
     var pieTile = '<section class="' + (pj.length ? 'piebox' : 'tile') + '" aria-label="Cơ cấu chi tiêu theo hũ">' +
@@ -960,7 +962,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       '</div><div class="axis num">' + tr.map(function (x) { return '<span>T' + parseInt(x.id.slice(5), 10) + '</span>'; }).join('') + '</div></section>' +
       '<section class="tile"><div class="tile-head"><h2>Theo người tiêu</h2></div>' +
       '<div class="split">' + ppl.map(function (p, i) { return '<i style="width:' + pct(TV.byWho[p.id] || 0, TV.shp) + '%;background:' + (hexOf('people', p.id) || shades[i % 4]) + '"></i>'; }).join('') + '</div>' +
-      '<div class="rows" style="margin-top:16px">' + ppl.map(function (p) { return whoRow(p.id, p.name, pct(TV.byWho[p.id] || 0, TV.shp).toFixed(0) + '% sinh hoạt phí'); }).join('') +
+      '<div class="rows" style="margin-top:16px">' + ppl.map(function (p) { return whoRow(p.id, p.name, p1(pct(TV.byWho[p.id] || 0, TV.shp)) + '% sinh hoạt phí'); }).join('') +
       whoRow('other', 'Trả hộ người khác', 'Không tính vào sinh hoạt phí') + whoRow('none', 'Ngoài sinh hoạt phí', 'Hoàn tiền, tạm ứng, khoản lớn') + '</div></section>' +
       cardHtml + '</div>';
   }
@@ -1113,7 +1115,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       return '<div class="crd" data-id="' + c.id + '"><div class="cbx"><button type="button" class="crd-h" data-act="edit-card" data-id="' + c.id + '"><span class="t">' + dot('pays', c.id) + esc(c.name) + '</span><span class="amt num">' + vnd(bal) + '</span></button>' +
         (has && left > 0 ? '<div class="stm' + (dd == null ? '' : dd < 0 || dd === 0 ? ' late' : dd <= 7 ? ' soon' : '') + '" aria-label="Còn phải trả"><div class="stm-h"><p class="stm-n num">' + vnd(left) + '</p>' + (c.due ? '<span class="stm-d num" title="Hạn thanh toán">' + (dd < 0 ? 'Quá hạn ' + (-dd) + ' ngày' : dd === 0 ? 'Hôm nay' : shortDay(c.due) + ' · ' + dd + ' ngày') + '</span>' : '') + '</div>' +
           '<div class="meter"><i style="width:' + pct(c.paid, c.stmt).toFixed(1) + '%"></i></div>' +
-          '<div class="stm-f num"><span>Sao kê ' + vnd(c.stmt) + ' · đã trả ' + pct(c.paid, c.stmt).toFixed(0) + '%</span><button type="button" class="paybtn" data-act="pay-card" data-id="' + c.id + '">Trả</button></div></div>'
+          '<div class="stm-f num"><span>Sao kê ' + vnd(c.stmt) + ' · đã trả ' + p1(pct(c.paid, c.stmt)) + '%</span><button type="button" class="paybtn" data-act="pay-card" data-id="' + c.id + '">Trả</button></div></div>'
           : has ? '<div class="crd-l num"><span class="okk">Đã trả đủ sao kê ' + vnd(c.stmt) + '</span></div>'
 
           : '<div class="crd-l"><span>Chưa nhập sao kê</span><button type="button" class="linkbtn" data-act="edit-card" data-id="' + c.id + '" data-kind="stmt">Nhập sao kê ›</button></div>') + '</div>' +
@@ -1124,7 +1126,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   function viewMoney() {
     var T = totals(), alloc = sum(D.alloc, function (a) { return a.amt; }), rest = T.income - alloc;
     var shades = ['var(--ink)', 'var(--ink2)', 'var(--bar)'];
-    function share(a) { return (T.income ? (a / T.income * 100).toFixed(1).replace('.', ',') : '0') + '% tổng thu'; }
+    function share(a) { return (T.income ? p1(a / T.income * 100) : '0') + '% tổng thu'; }
     return (monthTag() ? '<div class="pagehead">' + monthTag() + '</div>' : '') +
       '<div class="grid two-col">' +
       '<section class="tile"><div class="tile-head"><p class="eyebrow">Tổng thu tháng ' + D.month.m + '</p><button type="button" class="linkbtn" data-act="add-item" data-kind="income">Thêm khoản thu</button></div><p class="big num">' + vnd(T.income) + '</p><div class="rows" style="margin-top:20px">' +
@@ -1231,7 +1233,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     return '<div class="pagehead end"><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="edit-asset" data-type="cfg" data-id="cfg">Thiết lập</button><button type="button" class="btn sm" data-act="add-asset" data-type="group">Thêm nhóm</button></span></div>' +
       '<section class="tile"><p class="eyebrow">Tổng tài sản tạm tính</p><p class="big num">' + vnd(total) + '</p>' +
       (total > 0 ? '<div class="split" style="margin-top:16px">' + parts.map(function (p, i) { return '<i style="width:' + pct(p[1], total) + '%;background:' + shades[i % 5] + '"></i>'; }).join('') + '</div>' +
-      '<div class="legend num">' + parts.map(function (p, i) { return '<span><i style="background:' + shades[i % 5] + '"></i>' + esc(p[0]) + ' ' + short(p[1]) + ' (' + (p[1] / total * 100).toFixed(0) + '%)</span>'; }).join('') + '</div>' : '') +
+      '<div class="legend num">' + parts.map(function (p, i) { return '<span><i style="background:' + shades[i % 5] + '"></i>' + esc(p[0]) + ' ' + short(p[1]) + ' (' + p1(p[1] / total * 100) + '%)</span>'; }).join('') + '</div>' : '') +
       '<div class="stats"><div class="stat"><div class="k">' + esc(cfg.goalLabel || 'Mục tiêu') + '</div><div class="v num">' + (goalAmt ? vnd(goalAmt) : 'Chưa đặt') + '</div></div>' +
       '<div class="stat"><div class="k">Còn nợ</div><div class="v num">' + vnd(debt) + '</div></div>' +
       '<div class="stat"><div class="k">Theo dõi riêng, không tính vào tổng</div><div class="v num">' + vnd(aside) + '</div></div></div></section>' +
