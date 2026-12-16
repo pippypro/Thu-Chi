@@ -435,7 +435,7 @@ td .linkbtn { margin-left: 8px; }
 .toast { pointer-events: none; position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(130px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); font-size: calc(14px * var(--fs)); padding: 10px 18px; border-radius: var(--r-pill); max-width: calc(100% - 32px); }
 
 @media (min-width: 860px) {
-  .tabs { display: flex; } .top .btn { display: inline-flex; } .gear span { display: inline; } .tabbar, .fab { display: none; }
+  .tabs { display: flex; } .top .btn { display: inline-flex; } .tabbar, .fab { display: none; }
   main { padding-block: 28px 80px; }
   .grid.two-col { grid-template-columns: 1fr 1fr; }
   .tile { padding: 32px; }
@@ -676,6 +676,24 @@ input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; righ
   .txpage .filters .fchips .fp { flex: none; width: auto; max-width: 62vw; field-sizing: content; }
 }
 .ctile .tile-head h2 { white-space: nowrap; } .ctile .tile-head .eyebrow { text-align: right; }
+/* nut bieu tuong: vong tron nho, ten nut van con cho trinh doc man hinh va hien khi re chuot */
+.ib { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--field); color: var(--link); vertical-align: middle; transition: transform var(--d-quick) ease-out, background-color var(--d-quick), color var(--d-quick); }
+.ib::after { content: ""; position: absolute; inset: -6px; }
+.ib svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ib:hover { background: color-mix(in srgb, var(--accent) 16%, var(--field)); }
+.ib:active { transform: scale(0.92); }
+.ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ib.danger { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--field)); }
+.ib.danger:hover { background: color-mix(in srgb, var(--warn) 22%, var(--field)); }
+.ib[hidden] { display: none; }
+.sheet-head .ib { color: var(--ink2); }
+.row .ibs { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--field); color: var(--link); }
+.row .ibs svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.top .btn.sm.addtop { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; }
+.addtop svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.sp-foot { display: flex; align-items: center; gap: 14px; }
+#trendTile .readout .ib { margin-top: -5px; }
+.bkbtns .ib { width: 40px; height: 40px; } .bkbtns .ib svg { width: 19px; height: 19px; }
 /* chi bao truot o thanh tab tren */
 .tabs { position: relative; }
 .tabs .tabpill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--r-pill); background: var(--field); pointer-events: none; transition: transform var(--d-fast) var(--e-out), width var(--d-fast) var(--e-out), opacity var(--d-quick); }
@@ -764,7 +782,7 @@ body[data-view="thiet-lap"] .tile-head { margin-bottom: 10px; }
 .shead { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 12px; }
 .shead h2 { font-size: calc(22px * var(--fs)); font-weight: 600; letter-spacing: -0.02em; }
 @media (min-width: 860px) { .shead { display: none; } }
-body[data-view="thiet-lap"] .bkbtns { flex-direction: column; gap: 0; margin-top: 0; }
+body[data-view="thiet-lap"] .bkbtns { flex-direction: row; gap: 12px; margin: 4px 0 14px; }
 body[data-view="thiet-lap"] .bkbtns .btn:not(.danger) { justify-content: space-between; width: 100%; min-height: 46px; padding: 0; border-radius: 0; background: none; box-shadow: none; border: 0; border-top: 1px solid var(--line); color: var(--link); font-weight: 400; text-align: left; }
 body[data-view="thiet-lap"] .bkbtns .btn:not(.danger):first-child { border-top: 0; }
 body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 0; }
@@ -842,8 +860,8 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
   <span class="mwrap"><button type="button" class="mnav" id="prevMonth" data-act="prev-month" aria-label="Tháng trước">‹</button><button type="button" class="month num" id="monthLabel" data-act="month-menu" aria-haspopup="true" aria-expanded="false"></button><button type="button" class="mnav" id="nextMonth" data-act="next-month" aria-label="Tháng sau">›</button><div class="mmenu" id="monthMenu" role="menu" hidden><button type="button" role="menuitemradio" data-act="set-range" data-id="0">Theo tháng</button><button type="button" role="menuitemradio" data-act="set-range" data-id="1">30 ngày gần nhất</button></div></span>
   <nav class="tabs" id="tabsTop" aria-label="Màn hình"></nav>
   <span class="spacer"></span>
-  <button type="button" class="gear" id="openSettings" data-go="thiet-lap" aria-label="Thiết lập"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/><circle class="sdot" cx="22" cy="2.5" r="3.4"/></svg><span>Thiết lập</span></button>
-  <button class="btn sm" type="button" data-act="add-tx">Thêm khoản chi</button>
+  <button type="button" class="gear" id="openSettings" data-go="thiet-lap" aria-label="Thiết lập" title="Thiết lập"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/><circle class="sdot" cx="22" cy="2.5" r="3.4"/></svg><span>Thiết lập</span></button>
+  <button class="btn sm addtop" type="button" data-act="add-tx" title="Thêm khoản chi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="vh">Thêm khoản chi</span></button>
 </div></header>
 
 <main class="gutter"><div class="inner stack" id="view"></div></main>
@@ -853,7 +871,7 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
 
 <div class="scrim" id="scrim" hidden>
   <form class="sheet" id="txForm" hidden autocomplete="off">
-    <div class="sheet-head"><h2 id="txTitle">Thêm khoản chi</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
+    <div class="sheet-head"><h2 id="txTitle">Thêm khoản chi</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
     <div class="fg amtfg"><label for="txAmt" class="vh">Số tiền</label>
       <input type="text" id="txAmt" inputmode="text" placeholder="0">
       <div class="hint num" id="txAmtHint"></div></div>
@@ -866,14 +884,14 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
     <div class="fg" id="splitWrap" hidden><div class="lab labrow sp-stat"><span>Các phần</span><span class="num" id="spSum" aria-live="polite"></span></div>
       <div class="sp-bar" id="spBar" aria-hidden="true"></div>
       <div class="sp-parts" id="spParts"></div>
-      <div class="sp-foot"><button type="button" class="linkbtn" data-act="sp-add">Thêm phần</button><button type="button" class="linkbtn" data-act="sp-even">Chia đều</button></div></div>
+      <div class="sp-foot"><button type="button" class="ib" data-act="sp-add" title="Thêm phần"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="vh">Thêm phần</span></button><button type="button" class="linkbtn" data-act="sp-even">Chia đều</button></div></div>
     <div class="fg"><span class="lab">Thanh toán</span>
       <div class="seg" id="paySeg"></div></div>
     <div class="btm"><div class="fg"><label for="txDate" class="vh">Ngày</label><span class="datechip"><span id="txDateTxt"></span><input type="date" id="txDate"></span></div><label class="sw"><span>Tách phần</span><input type="checkbox" id="txSplit"><span class="track"></span></label></div>
-    <div class="actions"><button type="button" class="linkbtn danger" id="txDelete" data-act="del-tx" hidden>Xoá khoản này</button><span class="spacer"></span><button class="btn ghost" type="submit" id="txSaveMore">Lưu và thêm</button><button class="btn" type="submit" id="txSave">Lưu</button></div>
+    <div class="actions"><button type="button" class="ib danger" id="txDelete" data-act="del-tx" title="Xoá khoản này" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg><span class="vh">Xoá khoản này</span></button><span class="spacer"></span><button class="btn ghost" type="submit" id="txSaveMore">Lưu và thêm</button><button class="btn" type="submit" id="txSave">Lưu</button></div>
   </form>
   <form class="sheet" id="jarForm" hidden autocomplete="off">
-    <div class="sheet-head"><h2 id="jarTitle">Thêm hũ</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
+    <div class="sheet-head"><h2 id="jarTitle">Thêm hũ</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
     <div class="fg"><label for="jarName">Tên hũ</label><input type="text" id="jarName" placeholder="Ăn uống ngoài"></div>
     <div class="fg"><label for="jarBudget">Budget tháng này</label><input type="text" id="jarBudget" inputmode="text" placeholder="3000000">
       <div class="hint num" id="jarHint"></div></div>
@@ -881,19 +899,19 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
     <div class="actions"><button type="button" class="linkbtn danger" id="jarDelete" data-act="del-jar" hidden>Bỏ hũ khỏi tháng này</button><button type="button" class="linkbtn danger" id="jarPurge" data-act="purge-jar" hidden>Xoá hẳn hũ này</button><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
   </form>
   <form class="sheet" id="itemForm" hidden autocomplete="off">
-    <div class="sheet-head"><h2 id="itemTitle">Thêm khoản thu</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
+    <div class="sheet-head"><h2 id="itemTitle">Thêm khoản thu</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
     <div class="fg"><label for="itemLabel">Tên</label><input type="text" id="itemLabel"></div>
     <div class="fg"><label for="itemAmt">Số tiền</label><input type="text" id="itemAmt" inputmode="text">
       <div class="hint num" id="itemHint"></div></div>
-    <div class="actions"><button type="button" class="linkbtn danger" id="itemDelete" data-act="del-item" hidden>Xoá mục này</button><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
+    <div class="actions"><button type="button" class="ib danger" id="itemDelete" data-act="del-item" title="Xoá mục này" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg><span class="vh">Xoá mục này</span></button><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
   </form>
   <form class="sheet" id="payForm" hidden autocomplete="off">
-    <div class="sheet-head"><h2 id="payTitle">Trả thẻ</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
+    <div class="sheet-head"><h2 id="payTitle">Trả thẻ</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
     <div class="fg"><label for="payAmt">Số tiền trả lần này</label><input type="text" id="payAmt" inputmode="text"></div>
     <div class="actions"><span class="spacer"></span><button class="btn" type="submit">Ghi đã trả</button></div>
   </form>
   <form class="sheet" id="cardForm" hidden autocomplete="off">
-    <div class="sheet-head"><h2 id="cardTitle">Thẻ</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
+    <div class="sheet-head"><h2 id="cardTitle">Thẻ</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
     <div class="two eq"><div class="fg"><label for="cardStmt">Sao kê kỳ trước</label><input type="text" id="cardStmt" inputmode="text"></div>
       <div class="fg"><label for="cardDue">Hạn thanh toán</label><input type="date" id="cardDue"></div></div>
     <div class="fg"><label for="cardPaid">Đã thanh toán trong tháng</label><input type="text" id="cardPaid" inputmode="text"></div>
@@ -902,13 +920,13 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
     <div class="actions"><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
   </form>
   <form class="sheet" id="assetForm" hidden autocomplete="off">
-    <div class="sheet-head"><h2 id="assetTitle">Tài sản</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
+    <div class="sheet-head"><h2 id="assetTitle">Tài sản</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
     <div id="assetFields" class="stack" style="gap:16px"></div>
     <div class="hint" id="assetHint"></div>
     <div class="actions"><button type="button" class="linkbtn danger" id="assetDelete" data-act="del-asset" hidden>Xoá mục này</button><button type="button" class="linkbtn danger" id="assetPurge" data-act="purge-asset" hidden>Xoá hẳn</button><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
   </form>
   <form class="sheet" id="monthForm" hidden>
-    <div class="sheet-head"><h2 id="monthTitle">Tạo tháng mới</h2><button type="button" class="linkbtn" data-act="close">Đóng</button></div>
+    <div class="sheet-head"><h2 id="monthTitle">Tạo tháng mới</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
     <p class="body" id="monthText"></p>
     <div class="actions"><span class="spacer"></span><button class="btn" type="submit">Tạo tháng</button></div>
   </form>
@@ -1151,7 +1169,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     return '<button type="button" class="col' + cls + '" data-chart="' + kind + '" data-k="' + esc(k) + '" data-label="' + esc(label) + '" data-val="' + Math.round(val) + '"' + (prev != null ? ' data-prev="' + Math.round(prev) + '"' : '') + ' aria-label="' + esc(label + ': ' + vnd(val)) + '"><i style="height:' + (Math.min(val, mx) / mx * 100).toFixed(1) + '%"' + (clip ? ' data-v="' + esc(clip) + '"' : '') + '></i>' + (prev != null && kind === 'month' ? '<s style="bottom:' + (Math.min(prev, mx) / mx * 100).toFixed(1) + '%"></s>' : '') + '</button>';
   }
   function readoutHtml(kind, k, label, val, prev) {
-    return '<span class="num"><b>' + esc(label) + '</b> ' + vnd(val) + (prev != null ? '<span class="py">Năm trước ' + vnd(prev) + (prev > 0 ? ' · ' + (val >= prev ? '+' : '−') + p1(Math.abs(val - prev) / prev * 100) + '%' : '') + '</span>' : '') + '</span>' + (kind === 'month' && k === cur ? '' : '<button type="button" class="linkbtn" data-act="drill-' + kind + '" data-id="' + esc(k) + '">' + (kind === 'day' ? 'Xem các khoản ›' : 'Mở tháng này ›') + '</button>');
+    return '<span class="num"><b>' + esc(label) + '</b> ' + vnd(val) + (prev != null ? '<span class="py">Năm trước ' + vnd(prev) + (prev > 0 ? ' · ' + (val >= prev ? '+' : '−') + p1(Math.abs(val - prev) / prev * 100) + '%' : '') + '</span>' : '') + '</span>' + (kind === 'month' && k === cur ? '' : ib('go', kind === 'day' ? 'Xem các khoản' : 'Mở tháng này', 'data-act="drill-' + kind + '" data-id="' + esc(k) + '"'));
   }
   function setReadout(el) {
     var tile = el.closest('.tile'), box = tile && tile.querySelector('.readout'); if (!box) return;
@@ -1265,7 +1283,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
         (x.st === 'over' ? '<b class="o">Vượt ' + short(x.a - b) + '</b> · ' + short(x.a) + ' / ' + short(b) : '<b>' + short(x.a) + '</b>' + (b > 0 && !R ? ' / ' + short(b) : '')) + '</span></span>' + (R ? '' : slim(x.a, b, x.st)) + '</button>';
     }).join('');
     var kv = !R && (cnt.over + cnt.near + cnt.ok) ? '<div class="kv num"><div><span>Vượt budget</span><b' + (cnt.over ? ' class="o"' : '') + '>' + cnt.over + ' hũ</b></div><div><span>Sát mức</span><b' + (cnt.near ? ' class="w"' : '') + '>' + cnt.near + ' hũ</b></div><div><span>Trong budget</span><b>' + cnt.ok + ' hũ</b></div></div>' : '';
-    var jarTile = '<section class="tile jt" aria-label="Chi tiêu theo hũ"><div class="tile-head"><h2>Hũ</h2><button type="button" class="linkbtn" data-go="hu">Tất cả ' + D.jars.length + ' hũ ›</button></div>' +
+    var jarTile = '<section class="tile jt" aria-label="Chi tiêu theo hũ"><div class="tile-head"><h2>Hũ</h2>' + ib('go', 'Tất cả ' + D.jars.length + ' hũ', 'data-go="hu"') + '</div>' +
       (pj.length ? '<div class="jarhead"><div class="dn"><svg viewBox="0 0 42 42" aria-hidden="true">' + pieSeg + '</svg><div class="mid"><b class="num">' + short(TV.shp) + '</b><span>đã tiêu</span></div></div>' + kv + '</div><div class="jlist">' + jrows + '</div>' : '<p class="sub">Chưa có khoản chi nào.</p>') + '</section>';
 
     /* ---- nhip chi: mot o, doi giua theo ngay va 12 thang ---- */
@@ -1353,7 +1371,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     });
     if (!V.tx.length) return '<p class="note">' + (V.range ? '30 ngày gần nhất chưa có khoản chi nào.' : 'Tháng này chưa có khoản chi nào.') + '</p>';
     var on = S.who || S.jar || S.pay || S.day || q;
-    var head = '<p class="sub num" style="padding:0 4px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between"><span>' + (S.day ? dayLabelK(S.day) + ': ' : '') + Object.keys(keys).length + ' khoản, tổng ' + vnd(sum(list, function (t) { return t.amt; })) + '</span>' + '<span style="display:flex;gap:14px">' + (on ? '<button type="button" class="linkbtn" data-act="clear-filters">Xoá bộ lọc</button>' : '') + '</span></p>';
+    var head = '<p class="sub num" style="padding:0 4px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between"><span>' + (S.day ? dayLabelK(S.day) + ': ' : '') + Object.keys(keys).length + ' khoản, tổng ' + vnd(sum(list, function (t) { return t.amt; })) + '</span>' + '<span style="display:flex;gap:14px">' + (on ? ib('nof', 'Xoá bộ lọc', 'data-act="clear-filters"') : '') + '</span></p>';
     if (!list.length) return head + '<p class="note" style="margin-top:12px">Không có khoản nào khớp bộ lọc.</p>';
     if (S.sort === 'amt') {
       list.sort(function (a, b) { return b.amt - a.amt; });
@@ -1366,6 +1384,10 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       return '<div class="daygrp"><div class="day"><b>' + dayLabelK(k) + '</b><span class="num">' + bare(sum(items, function (t) { return t.amt; })) + '</span></div><section class="tile txt"><div class="rows">' + dayRows(items) + '</div></section></div>';
     }).join('');
   }
+  var IC = {'x': 'M6 6l12 12M18 6L6 18', 'ok': 'M5 12.5l4.5 4.5L19 7.5', 'plus': 'M12 5v14M5 12h14', 'pen': 'M4 20l1-4.5L16.5 4a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19zM14.5 6l3.5 3.5', 'bin': 'M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5', 'nof': 'M3 5h13l-5 6v5l-3 2v-7zM16 14l5 5M21 14l-5 5', 'go': 'M9 5l7 7-7 7', 'down': 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14', 'up': 'M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19h14', 'xls': 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14'};
+  function ibIn(k, label) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[k] + '"/></svg><span class="vh">' + esc(label) + '</span>'; }
+  function ib(k, label, attrs, cls) { return '<button type="button" class="ib' + (cls ? ' ' + cls : '') + '" title="' + esc(label) + '" ' + attrs + '>' + ibIn(k, label) + '</button>'; }
+  function ibSet(el, k, label) { el.innerHTML = ibIn(k, label); el.title = label; }
   function opt(v, label, c) { return '<option value="' + esc(v) + '"' + (v === c ? ' selected' : '') + '>' + esc(label) + '</option>'; }
   function viewTx() {
     var who = people(true).map(function (p) { return [p.id, p.name]; }).concat([['other', 'Trả hộ'], ['none', 'Ngoài sinh hoạt phí']]);
@@ -1391,7 +1413,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   document.addEventListener('toggle', function (e) { var k = e.target && e.target.getAttribute && e.target.getAttribute('data-fold'); if (k) S.fold[k] = e.target.open; }, true);
   /* ---------- thiết lập chung ---------- */
   function viewSettings() {
-    function row(type, x, meta) { return '<button type="button" class="row" data-act="edit-asset" data-type="' + type + '" data-id="' + esc(x.id) + '"><span class="main"><span class="t">' + (type === 'person' ? av(x.id, 'sm') : dot('pays', x.id)) + esc(x.name) + '</span>' + (meta ? '<span class="m">' + esc(meta) + '</span>' : '') + '</span><span class="amt" style="font-weight:400;color:var(--link);font-size:calc(14px * var(--fs))">Sửa</span></button>'; }
+    function row(type, x, meta) { return '<button type="button" class="row" data-act="edit-asset" data-type="' + type + '" data-id="' + esc(x.id) + '"><span class="main"><span class="t">' + (type === 'person' ? av(x.id, 'sm') : dot('pays', x.id)) + esc(x.name) + '</span>' + (meta ? '<span class="m">' + esc(meta) + '</span>' : '') + '</span><span class="ibs">' + ibIn('pen', 'Sửa') + '</span></button>'; }
     var jmap = (RAW.jars && RAW.jars.jars) || {}, all = [], id;
     for (id in jmap) if (jmap[id]) all.push({ id: id, name: jmap[id].name || 'Hũ chưa đặt tên', o: +jmap[id].o || 0 });
     all.sort(function (a, b) { return a.o - b.o; });
@@ -1400,15 +1422,15 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       return '<details class="fold sgrp" data-fold="' + key + '"' + (S.fold[key] ? ' open' : '') + '><summary><span class="st">' + title + '</span><span class="sn num">' + n + '<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></span></summary><div class="rows">' + body + '</div><p class="crd-e">' + add + '</p></details>';
     }
     var pl = people(true), pml = pays(true);
-    return '<div class="shead"><h2>Thiết lập</h2><button type="button" class="linkbtn" data-act="settings-done">Xong</button></div>' +
+    return '<div class="shead"><h2>Thiết lập</h2>' + ib('ok', 'Xong', 'data-act="settings-done"') + '</div>' +
       '<div class="grid two-col">' +
       '<section class="tile sgrps">' +
       grp('people', 'Người tiêu', pl.length, pl.map(function (p) { return row('person', p, p.off ? 'Đang ẩn' : ''); }).join(''), addBtn('person', 'Thêm người tiêu')) +
       grp('pays', 'Phương thức thanh toán', pml.length, pml.map(function (p) { return row('pay', p, [p.card ? 'Thẻ credit' : '', p.off ? 'Đang ẩn' : ''].filter(Boolean).join(' · ')); }).join(''), addBtn('pay', 'Thêm phương thức')) +
       grp('jars', 'Hũ chi tiêu', all.length, all.length ? all.map(function (j) {
         var inM = D ? byId(D.jars, j.id) : null;
-        return '<button type="button" class="row" data-act="edit-jar" data-id="' + esc(j.id) + '"><span class="main"><span class="t">' + esc(j.name) + '</span><span class="m num">' + (inM ? 'Budget ' + mName + ': ' + vnd(inM.budget) : 'Không dùng trong ' + mName) + '</span></span><span class="amt" style="font-weight:400;color:var(--link);font-size:calc(14px * var(--fs))">Sửa</span></button>';
-      }).join('') : '<p class="sub">Chưa có hũ nào.</p>', '<button type="button" class="linkbtn" data-act="add-jar">Thêm hũ</button>') +
+        return '<button type="button" class="row" data-act="edit-jar" data-id="' + esc(j.id) + '"><span class="main"><span class="t">' + esc(j.name) + '</span><span class="m num">' + (inM ? 'Budget ' + mName + ': ' + vnd(inM.budget) : 'Không dùng trong ' + mName) + '</span></span><span class="ibs">' + ibIn('pen', 'Sửa') + '</span></button>';
+      }).join('') : '<p class="sub">Chưa có hũ nào.</p>', ib('plus', 'Thêm hũ', 'data-act="add-jar"')) +
       '</section>' +
       '<div class="stack">' +
       (function () {
@@ -1428,7 +1450,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var n = D.jars.length || 1;
     function leg(c, k, t) { return '<span><i style="background:' + c + '"></i><b>' + k + '</b> ' + t + '</span>'; }
     return (monthTag() ? '<div class="pagehead">' + monthTag() + '</div>' : '') +
-      '<section class="tile"><div class="tile-head" style="margin-bottom:0"><h2 class="num">' + D.jars.length + ' hũ · ' + short(T.shp) + (T.budget > 0 ? ' / ' + short(T.budget) : '') + '</h2><button type="button" class="linkbtn" data-act="add-jar">Thêm hũ</button></div>' +
+      '<section class="tile"><div class="tile-head" style="margin-bottom:0"><h2 class="num">' + D.jars.length + ' hũ · ' + short(T.shp) + (T.budget > 0 ? ' / ' + short(T.budget) : '') + '</h2>' + ib('plus', 'Thêm hũ', 'data-act="add-jar"') + '</div>' +
       (D.jars.length ? '<div class="statbar"><i style="width:' + (cnt.over / n * 100).toFixed(1) + '%;background:var(--over)"></i><i style="width:' + (cnt.near / n * 100).toFixed(1) + '%;background:var(--warn)"></i><i style="width:' + (cnt.ok / n * 100).toFixed(1) + '%;background:var(--ink3)"></i></div>' +
         '<div class="legend num">' + leg('var(--over)', cnt.over, 'vượt') + leg('var(--warn)', cnt.near, 'sát mức') + leg('var(--ink3)', cnt.ok, 'ổn') + '</div>' : '') +
       (un ? '<p class="sub num" style="margin-top:10px">Chưa chọn hũ: ' + vnd(un) + '</p>' : '') + '</section>' +
@@ -1469,7 +1491,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
           '<div class="stm-f num"><span>Sao kê ' + vnd(c.stmt) + ' · đã trả ' + p1(pct(c.paid, c.stmt)) + '%</span><button type="button" class="paybtn" data-act="pay-card" data-id="' + c.id + '">Trả</button></div></div>'
           : has ? '<div class="crd-l num"><span class="okk">Đã trả đủ sao kê ' + vnd(c.stmt) + '</span></div>'
 
-          : '<div class="crd-l"><span>Chưa nhập sao kê</span><button type="button" class="linkbtn" data-act="edit-card" data-id="' + c.id + '" data-kind="stmt">Nhập sao kê ›</button></div>') + '</div>' +
+          : '<div class="crd-l"><span>Chưa nhập sao kê</span>' + ib('pen', 'Nhập sao kê', 'data-act="edit-card" data-id="' + c.id + '" data-kind="stmt"') + '</div>') + '</div>' +
         '<div class="crd-g num">' + cell('Đầu tháng', c.prev) + cell('Tiêu tháng này', spent) + cell('Đã trả', c.paid) + '</div></div>';
     }).join('');
     return '<section class="tile ctile"><div class="tile-head"><h2>Thẻ credit</h2><span class="eyebrow num">' + (S.range && cur ? monthName(cur) + ' · ' : '') + 'Dư nợ ' + vnd(total) + '</span></div><div class="rows">' + body + '</div></section>';
@@ -1480,7 +1502,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     function share(a) { return (T.income ? p1(a / T.income * 100) : '0') + '% tổng thu'; }
     return (monthTag() ? '<div class="pagehead">' + monthTag() + '</div>' : '') +
       '<div class="grid two-col">' +
-      '<section class="tile hero inc"><div class="tile-head"><p class="eyebrow">Tổng thu tháng ' + D.month.m + '</p><button type="button" class="linkbtn" data-act="add-item" data-kind="income">Thêm khoản thu</button></div><p class="big num">' + bare(T.income) + '<span class="u">₫</span></p>' +
+      '<section class="tile hero inc"><div class="tile-head"><p class="eyebrow">Tổng thu tháng ' + D.month.m + '</p>' + ib('plus', 'Thêm khoản thu', 'data-act="add-item" data-kind="income"') + '</div><p class="big num">' + bare(T.income) + '<span class="u">₫</span></p>' +
       '<div class="split">' + '<i style="width:' + pct(alloc, T.income) + '%;background:' + (rest < 0 ? 'var(--over)' : 'var(--ink2)') + '"></i><i style="width:' + pct(rest, T.income) + '%;background:var(--accent)"></i></div>' +
       '<div class="legend num"><span><i style="background:' + (rest < 0 ? 'var(--over)' : 'var(--ink2)') + '"></i>Đã phân bổ ' + short(alloc) + '</span><span><i style="background:var(--accent)"></i>Còn cho sinh hoạt ' + short(rest) + '</span></div>' +
       (function () {
@@ -1488,7 +1510,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
         return '<div class="rows irows" style="margin-top:14px">' + (inc.length ? top.map(function (i) { return itemRow('income', i); }).join('') : '<p class="sub">Chưa ghi khoản thu nào.</p>') + '</div>' +
           (more.length ? '<details class="fold more" data-fold="inc"' + (S.fold.inc ? ' open' : '') + '><summary>' + more.length + ' khoản khác' + '<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>' + '</summary><div class="rows irows">' + more.map(function (i) { return itemRow('income', i); }).join('') + '</div></details>' : '');
       })() +
-      '</section><section class="tile"><div class="tile-head"><h2>Phân bổ thu nhập</h2><button type="button" class="linkbtn" data-act="add-item" data-kind="alloc">Thêm mục</button></div>' +
+      '</section><section class="tile"><div class="tile-head"><h2>Phân bổ thu nhập</h2>' + ib('plus', 'Thêm mục', 'data-act="add-item" data-kind="alloc"') + '</div>' +
       '<div class="rows irows">' + D.alloc.map(function (a) { return itemRow('alloc', { id: a.id, label: a.label, amt: a.amt, m: share(a.amt) }); }).join('') +
       '<div class="row"><span class="main"><span class="t">Sinh hoạt phí K+L và Sushi</span><span class="m num">' + share(rest) + ', phần còn lại sau phân bổ</span></span><span class="amt num' + (rest < 0 ? ' warn' : '') + '">' + bare(rest) + '</span></div></div></section></div>';
   }
@@ -1536,7 +1558,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     return '<button type="button" class="row" data-act="edit-asset" data-type="item" data-id="' + esc(id) + '"><span class="main"><span class="t">' + esc(t || 'Chưa đặt tên') + '</span>' + (m ? '<span class="m">' + esc(m) + '</span>' : '') + '</span><span class="amt num">' + a + (small ? '<small>' + esc(small) + '</small>' : '') + '</span></button>';
   }
   function join(a) { return a.filter(function (x) { return x; }).join(' · '); }
-  function addBtn(type, label) { return '<button type="button" class="linkbtn" data-act="add-asset" data-type="' + type + '">' + label + '</button>'; }
+  function addBtn(type, label) { return ib('plus', label, 'data-act="add-asset" data-type="' + type + '"'); }
   function groupBody(g, its) {
     var K = KINDS[g.kind], rows = '', sub = '';
     if (g.kind === 'dep') {
@@ -1561,7 +1583,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
       rows = its.length ? '<div class="tablewrap"><table class="num"><thead><tr><th>Đợt</th><th>Số tiền</th>' + payers.map(function (p) { return '<th>' + esc(p.name) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
         its.map(function (m) {
           return '<tr><td>' + esc(m.label) + (m.note ? '<br><span style="color:var(--ink2)">' + esc(m.note) + '</span>' : '') + '</td><td>' + (n0(m.amount) ? vnd(n0(m.amount)) : '') + '</td>' + payers.map(function (p) { var x = m['p' + p.i]; return '<td>' + (n0(x) ? vnd(n0(x)) : '') + '</td>'; }).join('') +
-            '<td><button type="button" class="linkbtn" data-act="edit-asset" data-type="item" data-id="' + esc(m.id) + '">Sửa</button></td></tr>';
+            '<td>' + ib('pen', 'Sửa', 'data-act="edit-asset" data-type="item" data-id="' + esc(m.id) + '"') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '';
     }
     return '<div class="gtop"><span class="sub num">' + esc(sub) + '</span><button type="button" class="btn ghost sm" data-act="add-asset" data-type="item" data-id="' + esc(g.id) + '">' + K.add + '</button></div>' +
@@ -1955,7 +1977,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var dflt = cur === todayId() ? keyOf(new Date()) : cur + '-' + pad(D.tx.length ? D.tx[D.tx.length - 1].d : 1);
     $('txDate').value = t ? t.date : dflt; dateTxt(); $('txNote').value = t ? t.note : '';
     $('txAmt').value = grp ? String(Math.round(sum(grp, function (x) { return x.amt; }))) : t ? (t.expr || String(t.amt)) : '';
-    $('txDelete').hidden = !t; $('txDelete').textContent = grp ? 'Xoá cả khoản' : 'Xoá khoản này';
+    $('txDelete').hidden = !t; ibSet($('txDelete'), 'bin', grp ? 'Xoá cả khoản' : 'Xoá khoản này');
     $('noteSugg').hidden = true; $('noteSugg').innerHTML = '';
     S.jarTouched = !!t; loadHistory(); /* khoản đang sửa giữ nguyên hũ, chỉ gợi ý cho khoản mới */
     if (grp) radio('kind', 'shp');
@@ -2095,7 +2117,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     $('itemTitle').textContent = (it ? 'Sửa ' : 'Thêm ') + (kind === 'income' ? 'khoản thu' : 'mục phân bổ');
     $('itemLabel').placeholder = kind === 'income' ? 'Lương K' : 'Saving: Mua nhà';
     $('itemLabel').value = it ? it.label : ''; $('itemAmt').value = it ? (it.expr || String(it.amt)) : '';
-    $('itemDelete').hidden = !it; $('itemDelete').textContent = 'Xoá mục này';
+    $('itemDelete').hidden = !it; ibSet($('itemDelete'), 'bin', 'Xoá mục này');
     hint($('itemHint'), $('itemAmt').value); openSheet('itemForm'); $('itemLabel').focus();
   }
   function saveItem(e) {
@@ -2671,7 +2693,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
         '<p class="sub" style="margin-top:8px"><b>Khôi phục sẽ ghi đè toàn bộ dữ liệu hiện có.</b></p>' +
         '<div class="bkbtns"><button type="button" class="btn sm danger" data-act="bk-restore">Khôi phục từ bản này</button><button type="button" class="btn sm ghost" data-act="bk-cancel">Huỷ</button></div>';
     } else {
-      h += '<div class="bkbtns"><button type="button" class="btn sm" data-act="bk-export">Xuất dữ liệu</button><button type="button" class="btn sm ghost" data-act="bk-xlsx">Xuất Excel</button><button type="button" class="btn sm ghost" data-act="bk-pick">Khôi phục từ file</button></div>';
+      h += '<div class="bkbtns">' + ib('down', 'Xuất dữ liệu', 'data-act="bk-export"') + ib('xls', 'Xuất Excel', 'data-act="bk-xlsx"') + ib('up', 'Khôi phục từ file', 'data-act="bk-pick"') + '</div>';
       if (AB.ok) {
         var at = RAW.cfg && RAW.cfg.bkAt;
         h += AB.dir ? '<div class="abrow"><span class="sub num">Tự sao lưu mỗi ngày vào thư mục ' + esc(AB.dir.name) + (at ? ' · gần nhất ' + shortDay(at) : '') + '</span>' +
