@@ -57,6 +57,7 @@
 <title>Tổng Thu Chi</title>
 <meta name="claude:search" content="Sổ thu chi theo tháng dạng ứng dụng: ghi khoản chi, chia theo hũ ngân sách, theo dõi thu nhập và dư nợ thẻ tín dụng. Người dùng thêm, sửa khoản chi và xem biểu đồ tổng quan. Giao diện tối giản kiểu thẻ bo tròn, có nền sáng và tối. Còn gọi là expense tracker, budget app, sổ chi tiêu.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600&display=swap">
 <style>
 /* Bố cục: thanh kính mờ trên cùng, nội dung là các tile phẳng bo 28px trên nền trơn, thanh tab dưới đáy ở điện thoại. */
@@ -793,6 +794,12 @@ body[data-view="thiet-lap"] .tile-head h2 { font-size: calc(13px * var(--fs)); f
 body[data-view="thiet-lap"] .tile-head { margin-bottom: 10px; }
 
 /* bang nhap: so tien can giua khong khung, Hu khac, ngay va tach o hang cuoi */
+html { -webkit-tap-highlight-color: transparent; }
+a, button, select, input, label, summary, [role="button"] { touch-action: manipulation; }
+.skip { position: fixed; z-index: 40; left: 12px; top: -60px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: calc(14px * var(--fs)); }
+.skip:focus { top: calc(8px + env(safe-area-inset-top, 0px)); }
+#view:focus { outline: none; }
+.daygrp { content-visibility: auto; contain-intrinsic-size: auto 150px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #txForm #txAmt { background: transparent; text-align: center; font-size: calc(40px * var(--fs)); padding: 4px 0 0; letter-spacing: -0.03em; }
 #txForm .amtfg .hint { text-align: center; }
@@ -892,6 +899,7 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
 @keyframes a-toast2 { from { opacity: 0; transform: translate(-50%, 14px); filter: blur(2px); } to { opacity: 1; transform: translate(-50%, 0); filter: blur(0); } }
 </style>
 
+<button type="button" class="skip" data-act="skip">Bỏ qua tới nội dung</button>
 <header class="top gutter"><div class="inner">
   <span class="mwrap"><button type="button" class="mnav" id="prevMonth" data-act="prev-month" aria-label="Tháng trước">‹</button><button type="button" class="month num" id="monthLabel" data-act="month-menu" aria-haspopup="true" aria-expanded="false"></button><button type="button" class="mnav" id="nextMonth" data-act="next-month" aria-label="Tháng sau">›</button><div class="mmenu" id="monthMenu" role="menu" hidden><button type="button" role="menuitemradio" data-act="set-range" data-id="0">Theo tháng</button><button type="button" role="menuitemradio" data-act="set-range" data-id="1">30 ngày gần nhất</button></div></span>
   <nav class="tabs" id="tabsTop" aria-label="Màn hình"></nav>
@@ -900,7 +908,7 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
   <button class="btn sm addtop" type="button" data-act="add-tx" title="Thêm khoản chi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="vh">Thêm khoản chi</span></button>
 </div></header>
 
-<main class="gutter"><div class="inner stack" id="view"></div></main>
+<main class="gutter"><h1 class="vh" id="pageH1">Tổng Thu Chi</h1><div class="inner stack" id="view" tabindex="-1"></div></main>
 
 <button class="btn fab" type="button" data-act="add-tx" aria-label="Thêm khoản chi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav class="tabbar gutter" aria-label="Màn hình"><div class="inner" id="tabsBottom"></div></nav>
@@ -909,12 +917,12 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
   <form class="sheet" id="txForm" hidden autocomplete="off">
     <div class="sheet-head"><h2 id="txTitle">Thêm khoản chi</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
     <div class="fg amtfg"><label for="txAmt" class="vh">Số tiền</label>
-      <input type="text" id="txAmt" inputmode="text" placeholder="0">
+      <input type="text" id="txAmt" name="txAmt" autocomplete="off" inputmode="text" placeholder="0">
       <div class="hint num" id="txAmtHint"></div></div>
-    <div class="fg"><label for="txNote">Nội dung</label><input type="text" id="txNote" placeholder="Ăn trưa bánh mỳ"></div>
+    <div class="fg"><label for="txNote">Nội dung</label><input type="text" id="txNote" name="txNote" autocomplete="off" placeholder="Ăn trưa bánh mỳ"></div>
     <div class="sugg" id="noteSugg" hidden aria-label="Gợi ý nội dung"></div>
     <div class="fg" id="jarWrap"><label for="txJar">Hũ</label>
-      <div class="chiprow"><div class="chips" id="jarChips"></div><span class="jmore"><span>Hũ khác ›</span><select id="txJar" aria-label="Tất cả hũ"></select></span></div></div>
+      <div class="chiprow"><div class="chips" id="jarChips"></div><span class="jmore"><span>Hũ khác ›</span><select id="txJar" name="txJar" aria-label="Tất cả hũ"></select></span></div></div>
     <div class="fg" id="whoWrap"><span class="lab">Người tiêu</span><input type="radio" name="kind" id="kind-shp" value="shp" checked hidden>
       <div class="seg" id="whoSeg"></div></div>
     <div class="fg" id="splitWrap" hidden><div class="lab labrow sp-stat"><span>Các phần</span><span class="num" id="spSum" aria-live="polite"></span></div>
@@ -923,36 +931,36 @@ body[data-view="thiet-lap"] .abrow { border-top: 1px solid var(--line); padding-
       <div class="sp-foot"><button type="button" class="ibt" data-act="sp-add" aria-label="Thêm phần"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Phần</span></button><button type="button" class="linkbtn" data-act="sp-even">Chia đều</button></div></div>
     <div class="fg"><span class="lab">Thanh toán</span>
       <div class="seg" id="paySeg"></div></div>
-    <div class="btm"><div class="fg"><label for="txDate" class="vh">Ngày</label><span class="datechip"><span id="txDateTxt"></span><input type="date" id="txDate"></span></div><label class="sw"><span>Tách phần</span><input type="checkbox" id="txSplit"><span class="track"></span></label></div>
+    <div class="btm"><div class="fg"><label for="txDate" class="vh">Ngày</label><span class="datechip"><span id="txDateTxt"></span><input type="date" id="txDate" name="txDate"></span></div><label class="sw"><span>Tách phần</span><input type="checkbox" id="txSplit" name="txSplit"><span class="track"></span></label></div>
     <div class="actions"><button type="button" class="ib danger" id="txDelete" data-act="del-tx" title="Xoá khoản này" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg><span class="vh">Xoá khoản này</span></button><span class="spacer"></span><button class="btn ghost" type="submit" id="txSaveMore">Lưu và thêm</button><button class="btn" type="submit" id="txSave">Lưu</button></div>
   </form>
   <form class="sheet" id="jarForm" hidden autocomplete="off">
     <div class="sheet-head"><h2 id="jarTitle">Thêm hũ</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
-    <div class="fg"><label for="jarName">Tên hũ</label><input type="text" id="jarName" placeholder="Ăn uống ngoài"></div>
-    <div class="fg"><label for="jarBudget">Budget tháng này</label><input type="text" id="jarBudget" inputmode="text" placeholder="3000000">
+    <div class="fg"><label for="jarName">Tên hũ</label><input type="text" id="jarName" name="jarName" autocomplete="off" placeholder="Ăn uống ngoài"></div>
+    <div class="fg"><label for="jarBudget">Budget tháng này</label><input type="text" id="jarBudget" name="jarBudget" autocomplete="off" inputmode="text" placeholder="3000000">
       <div class="hint num" id="jarHint"></div></div>
     <button type="button" class="linkbtn" id="jarShow" data-act="jar-tx" style="align-self:flex-start">Xem các khoản chi của hũ này ›</button>
     <div class="actions"><button type="button" class="linkbtn danger" id="jarDelete" data-act="del-jar" hidden>Bỏ hũ khỏi tháng này</button><button type="button" class="linkbtn danger" id="jarPurge" data-act="purge-jar" hidden>Xoá hẳn hũ này</button><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
   </form>
   <form class="sheet" id="itemForm" hidden autocomplete="off">
     <div class="sheet-head"><h2 id="itemTitle">Thêm khoản thu</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
-    <div class="fg"><label for="itemLabel">Tên</label><input type="text" id="itemLabel"></div>
-    <div class="fg"><label for="itemAmt">Số tiền</label><input type="text" id="itemAmt" inputmode="text">
+    <div class="fg"><label for="itemLabel">Tên</label><input type="text" id="itemLabel" name="itemLabel" autocomplete="off"></div>
+    <div class="fg"><label for="itemAmt">Số tiền</label><input type="text" id="itemAmt" name="itemAmt" autocomplete="off" inputmode="text">
       <div class="hint num" id="itemHint"></div></div>
     <div class="actions"><button type="button" class="ib danger" id="itemDelete" data-act="del-item" title="Xoá mục này" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg><span class="vh">Xoá mục này</span></button><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
   </form>
   <form class="sheet" id="payForm" hidden autocomplete="off">
     <div class="sheet-head"><h2 id="payTitle">Trả thẻ</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
-    <div class="fg"><label for="payAmt">Số tiền trả lần này</label><input type="text" id="payAmt" inputmode="text"></div>
+    <div class="fg"><label for="payAmt">Số tiền trả lần này</label><input type="text" id="payAmt" name="payAmt" autocomplete="off" inputmode="text"></div>
     <div class="actions"><span class="spacer"></span><button class="btn" type="submit">Ghi đã trả</button></div>
   </form>
   <form class="sheet" id="cardForm" hidden autocomplete="off">
     <div class="sheet-head"><h2 id="cardTitle">Thẻ</h2><button type="button" class="ib" data-act="close" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh">Đóng</span></button></div>
-    <div class="two eq"><div class="fg"><label for="cardStmt">Sao kê kỳ trước</label><input type="text" id="cardStmt" inputmode="text"></div>
-      <div class="fg"><label for="cardDue">Hạn thanh toán</label><input type="date" id="cardDue"></div></div>
-    <div class="fg"><label for="cardPaid">Đã thanh toán trong tháng</label><input type="text" id="cardPaid" inputmode="text"></div>
-    <div class="fg"><label for="cardPrev">Dư nợ đầu tháng</label><input type="text" id="cardPrev" inputmode="text"></div>
-    <div class="fg"><label for="cardAdj">Điều chỉnh tiêu tháng này</label><input type="text" id="cardAdj" inputmode="text"></div>
+    <div class="two eq"><div class="fg"><label for="cardStmt">Sao kê kỳ trước</label><input type="text" id="cardStmt" name="cardStmt" autocomplete="off" inputmode="text"></div>
+      <div class="fg"><label for="cardDue">Hạn thanh toán</label><input type="date" id="cardDue" name="cardDue"></div></div>
+    <div class="fg"><label for="cardPaid">Đã thanh toán trong tháng</label><input type="text" id="cardPaid" name="cardPaid" autocomplete="off" inputmode="text"></div>
+    <div class="fg"><label for="cardPrev">Dư nợ đầu tháng</label><input type="text" id="cardPrev" name="cardPrev" autocomplete="off" inputmode="text"></div>
+    <div class="fg"><label for="cardAdj">Điều chỉnh tiêu tháng này</label><input type="text" id="cardAdj" name="cardAdj" autocomplete="off" inputmode="text"></div>
     <div class="actions"><span class="spacer"></span><button class="btn" type="submit">Lưu</button></div>
   </form>
   <form class="sheet" id="assetForm" hidden autocomplete="off">
@@ -1218,6 +1226,21 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     box.innerHTML = readoutHtml(el.getAttribute('data-chart'), el.getAttribute('data-k'), el.getAttribute('data-label'), +el.getAttribute('data-val'), el.hasAttribute('data-prev') ? +el.getAttribute('data-prev') : null);
     var cols = tile.querySelectorAll('.col'); for (var i = 0; i < cols.length; i++) cols[i].classList.toggle('sel', cols[i] === el);
   }
+  /* bộ lọc Giao dịch nằm trong phần # của địa chỉ, tải lại trang vẫn giữ */
+  var FKEYS = ['q', 'who', 'jar', 'pay', 'sort', 'day'];
+  function hashOf(v) {
+    if (v !== 'giao-dich') return '#' + v;
+    var parts = FKEYS.filter(function (k) { return S[k] && !(k === 'sort' && S[k] === 'date'); }).map(function (k) { return k + '=' + encodeURIComponent(S[k]); });
+    return '#' + v + (parts.length ? '?' + parts.join('&') : '');
+  }
+  function syncHash() { try { var h = hashOf(S.view); if (location.hash !== h) history.replaceState(null, '', h); } catch (e) {} }
+  function readHash() {
+    var h = location.hash.slice(1), i = h.indexOf('?'), v = i < 0 ? h : h.slice(0, i), f = { q: '', who: '', jar: '', pay: '', sort: 'date', day: null };
+    if (i >= 0) h.slice(i + 1).split('&').forEach(function (kv) { var j = kv.indexOf('='), k = kv.slice(0, j), val; try { val = decodeURIComponent(kv.slice(j + 1)); } catch (e) { return; } if (j > 0 && FKEYS.indexOf(k) >= 0 && val.length <= 80) f[k] = val; });
+    if (f.sort !== 'amt') f.sort = 'date'; if (f.day && !/^\d{4}-\d{2}-\d{2}$/.test(f.day)) f.day = null;
+    return { view: v, f: f };
+  }
+  function hashFilters(r) { if (r.view === 'giao-dich') FKEYS.forEach(function (k) { S[k] = r.f[k]; }); }
   function showTx(f) { S.q = ''; S.who = f.who || ''; S.jar = f.jar || ''; S.pay = f.pay || ''; S.day = f.day || null; S.sort = f.sort || 'date'; go('giao-dich'); }
 
   /* ---------- mô hình xem V: một tháng, hoặc 30 ngày gần nhất gộp từ tháng này và tháng trước ----------
@@ -1446,10 +1469,10 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     return '<div class="txpage datecol"><div class="txside">' + dueStrip() +
       '<section class="tile txsum"><div class="stats">' + stat('Sinh hoạt phí', vnd(TV.shp)) + cards.map(function (p) { return stat(dot('pays', p.id) + esc(p.name) + '<span class="cm"> · ' + mtxt + '</span>', vnd(p.val)); }).join('') + '</div>' + swap + '</section>' +
       ('<div class="filtacc"><div class="filters"><input class="field" type="text" id="fQ" name="q" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Tìm theo nội dung" value="' + esc(S.q) + '" aria-label="Tìm theo nội dung">' +
-      '<div class="fchips"><select class="field fp' + (S.who ? ' on' : '') + '" id="fWho" aria-label="Lọc theo người tiêu">' + opt('', 'Mọi người tiêu', S.who) + who.map(function (k) { return opt(k[0], k[1], S.who); }).join('') + '</select>' +
-       '<select class="field fp' + (S.jar ? ' on' : '') + '" id="fJar" aria-label="Lọc theo hũ">' + opt('', 'Mọi hũ', S.jar) + V.jars.map(function (j) { return opt(j.id, j.name, S.jar); }).join('') + '</select>' +
-      '<select class="field fp' + (S.pay ? ' on' : '') + '" id="fPay" aria-label="Lọc theo PTTT">' + opt('', 'Mọi PTTT', S.pay) + pm.map(function (k) { return opt(k[0], k[1], S.pay); }).join('') + '</select>' +
-      '<select class="field fp' + (S.sort === 'amt' ? ' on' : '') + '" id="fSort" aria-label="Sắp xếp">' + opt('date', 'Xếp theo ngày', S.sort) + opt('amt', 'Số tiền lớn nhất trước', S.sort) + '</select></div></div></div>') +
+      '<div class="fchips"><select class="field fp' + (S.who ? ' on' : '') + '" id="fWho" name="fWho" aria-label="Lọc theo người tiêu">' + opt('', 'Mọi người tiêu', S.who) + who.map(function (k) { return opt(k[0], k[1], S.who); }).join('') + '</select>' +
+       '<select class="field fp' + (S.jar ? ' on' : '') + '" id="fJar" name="fJar" aria-label="Lọc theo hũ">' + opt('', 'Mọi hũ', S.jar) + V.jars.map(function (j) { return opt(j.id, j.name, S.jar); }).join('') + '</select>' +
+      '<select class="field fp' + (S.pay ? ' on' : '') + '" id="fPay" name="fPay" aria-label="Lọc theo PTTT">' + opt('', 'Mọi PTTT', S.pay) + pm.map(function (k) { return opt(k[0], k[1], S.pay); }).join('') + '</select>' +
+      '<select class="field fp' + (S.sort === 'amt' ? ' on' : '') + '" id="fSort" name="fSort" aria-label="Sắp xếp">' + opt('date', 'Xếp theo ngày', S.sort) + opt('amt', 'Số tiền lớn nhất trước', S.sort) + '</select></div></div></div>') +
       '</div><div id="txList">' + txListHtml() + '</div></div>';
   }
 
@@ -1704,8 +1727,8 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
         [['', ['Không màu', '']]].concat(Object.keys(COLORS).map(function (k) { return [k, COLORS[k]]; })).map(function (c) {
           return (c[0] === 'wine' ? '<i class="swbreak"></i>' : '') + '<label title="' + esc(c[1][0]) + '"><input type="radio" name="af-color" value="' + c[0] + '"' + (c[0] === (v || '') ? ' checked' : '') + ' aria-label="' + esc(c[1][0]) + '"><span' + (c[1][1] ? ' style="background:' + c[1][1] + '"' : ' class="none"') + '></span></label>';
         }).join('') + '</div></div>';
-      if (x[2] === 'select') return '<div class="fg"><label for="' + fid + '">' + esc(x[1]) + '</label><select id="' + fid + '">' + x[3].map(function (o) { return opt(o[0], o[1], v || x[3][0][0]); }).join('') + '</select></div>';
-      return '<div class="fg"><label for="' + fid + '">' + esc(x[1]) + '</label><input type="text" id="' + fid + '" inputmode="' + (x[2] === 'num' ? 'decimal' : 'text') + '" value="' + esc(x[2] === 'num' ? String(v).replace('.', ',') : v) + '"></div>';
+      if (x[2] === 'select') return '<div class="fg"><label for="' + fid + '">' + esc(x[1]) + '</label><select id="' + fid + '" name="' + fid + '">' + x[3].map(function (o) { return opt(o[0], o[1], v || x[3][0][0]); }).join('') + '</select></div>';
+      return '<div class="fg"><label for="' + fid + '">' + esc(x[1]) + '</label><input type="text" id="' + fid + '" name="' + fid + '" autocomplete="off" inputmode="' + (x[2] === 'num' ? 'decimal' : 'text') + '" value="' + esc(x[2] === 'num' ? String(v).replace('.', ',') : v) + '"></div>';
     }).join('');
     var del = $('assetDelete'), purge = $('assetPurge'), hintEl = $('assetHint');
     hintEl.textContent = ''; purge.hidden = true; del.hidden = type === 'cfg' || isNew;
@@ -1840,7 +1863,8 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     if (el.classList.contains('a-close')) return;
     el.classList.remove('a-open'); el.classList.add('a-close'); setTimeout(done, 200);
   }
-  function go(v) { if (!RENDER[v]) v = 'tong-quan'; if (v === 'thiet-lap' && S.view !== 'thiet-lap') S.backView = S.view; var from = TAB_ORDER.indexOf(S.view), to = TAB_ORDER.indexOf(v), moved = S.view !== v; S.view = v; render(); window.scrollTo(0, 0); if (moved) enterView(to < from ? 'a-view-l' : 'a-view-r'); try { if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); } catch (e) {} }
+  function go(v) { if (!RENDER[v]) v = 'tong-quan'; if (v === 'thiet-lap' && S.view !== 'thiet-lap') S.backView = S.view; var from = TAB_ORDER.indexOf(S.view), to = TAB_ORDER.indexOf(v), moved = S.view !== v; S.view = v; render(); window.scrollTo(0, 0); if (moved) enterView(to < from ? 'a-view-l' : 'a-view-r'); syncHash(); pageTitle(); }
+  function pageTitle() { var h = $('pageH1'), t = VIEWS.filter(function (x) { return x[0] === S.view; })[0]; if (h) h.textContent = t ? t[1] : S.view === 'thiet-lap' ? 'Thiết lập' : 'Tổng Thu Chi'; }
   var toastTimer;
   function toast(msg, undo) { var t = $('toast'); t.hidden = true; t.textContent = msg; if (/^Đã /.test(msg)) t.insertAdjacentHTML('afterbegin', '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>'); toastUndo = typeof undo === 'function' ? undo : null; t.classList.toggle('act', !!toastUndo);
     if (toastUndo) t.insertAdjacentHTML('beforeend', '<button type="button" class="toast-act" data-act="toast-undo">Hoàn tác</button>');
@@ -1954,9 +1978,11 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   function hint(el, raw) { var v = calc(raw); el.className = 'hint num' + (raw && v === null ? ' bad' : ''); el.textContent = !raw ? '' : v === null ? 'Chưa đọc được số tiền này' : '= ' + vnd(v); }
   var FORMS = ['txForm', 'jarForm', 'itemForm', 'cardForm', 'payForm', 'monthForm', 'assetForm'];
   var closeTimer = null;
-  function openSheet(form) { S.delArmed = false; [].forEach.call(document.querySelectorAll('.errmsg'), function (x) { x.parentNode.removeChild(x); }); [].forEach.call(document.querySelectorAll('[aria-invalid]'), function (x) { x.removeAttribute('aria-invalid'); }); clearTimeout(closeTimer); $('scrim').classList.remove('closing'); $('scrim').hidden = false; FORMS.forEach(function (f) { $(f).hidden = f !== form; }); setTimeout(fmtMoneyAll, 0); }
+  /* đóng bảng khi đang nhập dở: lần đầu chỉ nhắc, lần hai mới đóng */
+  function tryClose() { if (S.dirty && !S.closeArmed) { S.closeArmed = true; toast('Đang nhập dở. Đóng lần nữa để bỏ.'); return; } closeSheet(); }
+  function openSheet(form) { S.delArmed = false; S.dirty = false; S.closeArmed = false; [].forEach.call(document.querySelectorAll('.errmsg'), function (x) { x.parentNode.removeChild(x); }); [].forEach.call(document.querySelectorAll('[aria-invalid]'), function (x) { x.removeAttribute('aria-invalid'); }); clearTimeout(closeTimer); $('scrim').classList.remove('closing'); $('scrim').hidden = false; FORMS.forEach(function (f) { $(f).hidden = f !== form; }); setTimeout(fmtMoneyAll, 0); }
   /* đóng: mờ dần trong 150ms rồi mới ẩn hẳn; trong lúc đó bảng không nhận bấm */
-  function closeSheet() { var sc = $('scrim'); if (!sc.hidden) { sc.classList.add('closing'); clearTimeout(closeTimer); closeTimer = setTimeout(function () { sc.hidden = true; sc.classList.remove('closing'); }, 150); } S.editTx = S.editJar = S.editItem = S.editCard = S.editAsset = null; }
+  function closeSheet() { var sc = $('scrim'); if (!sc.hidden) { sc.classList.add('closing'); clearTimeout(closeTimer); closeTimer = setTimeout(function () { sc.hidden = true; sc.classList.remove('closing'); }, 150); } S.editTx = S.editJar = S.editItem = S.editCard = S.editAsset = null; S.dirty = false; S.closeArmed = false; }
   function ready() { if (!D) { toast('Dữ liệu chưa tải xong'); return false; } return true; }
 
   /* ---------- tách một khoản chi thành nhiều phần (trong bảng nhập) ----------
@@ -1982,9 +2008,9 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     var who = ppl.concat([{ id: 'other', name: 'Trả hộ' }]);
     $('spParts').innerHTML = S.parts.map(function (p, i) {
       var n = i + 1;
-      return '<div class="sp-row">' + '<span class="sp-no num" aria-hidden="true">' + n + '</span><button type="button" class="sp-grip" data-i="' + i + '" aria-label="Kéo để đổi thứ tự phần ' + n + '"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.5"/><circle cx="9" cy="4" r="1.5"/><circle cx="3" cy="10" r="1.5"/><circle cx="9" cy="10" r="1.5"/><circle cx="3" cy="16" r="1.5"/><circle cx="9" cy="16" r="1.5"/></svg></button>' + '<div class="sp-l"><input type="text" class="sp-name" data-i="' + i + '" value="' + esc(p.pn || '') + '" placeholder="Tên phần ' + n + '" aria-label="Tên phần ' + n + '" maxlength="80" autocomplete="off">' +
-        '<input type="text" inputmode="text" class="sp-amt" data-i="' + i + '" value="' + esc(fmtMoneyStr(p.amt)) + '" placeholder="Số tiền" aria-label="Số tiền phần ' + n + '"></div><div class="sp-l">' +
-        '<select class="sp-jar" data-i="' + i + '" aria-label="Hũ của phần ' + n + '"' + (p.who === 'other' ? ' disabled' : '') + '>' + (jl.length ? '' : opt('', 'Chưa có hũ', '')) + jl.map(function (j) { return opt(j.id, j.name, p.jar); }).join('') + '</select>' +
+      return '<div class="sp-row">' + '<span class="sp-no num" aria-hidden="true">' + n + '</span><button type="button" class="sp-grip" data-i="' + i + '" aria-label="Kéo để đổi thứ tự phần ' + n + '"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.5"/><circle cx="9" cy="4" r="1.5"/><circle cx="3" cy="10" r="1.5"/><circle cx="9" cy="10" r="1.5"/><circle cx="3" cy="16" r="1.5"/><circle cx="9" cy="16" r="1.5"/></svg></button>' + '<div class="sp-l"><input type="text" class="sp-name" name="spName' + i + '" autocomplete="off" data-i="' + i + '" value="' + esc(p.pn || '') + '" placeholder="Tên phần ' + n + '" aria-label="Tên phần ' + n + '" maxlength="80" autocomplete="off">' +
+        '<input type="text" inputmode="text" class="sp-amt" name="spAmt' + i + '" autocomplete="off" data-i="' + i + '" value="' + esc(fmtMoneyStr(p.amt)) + '" placeholder="Số tiền" aria-label="Số tiền phần ' + n + '"></div><div class="sp-l">' +
+        '<select class="sp-jar" name="spJar' + i + '" data-i="' + i + '" aria-label="Hũ của phần ' + n + '"' + (p.who === 'other' ? ' disabled' : '') + '>' + (jl.length ? '' : opt('', 'Chưa có hũ', '')) + jl.map(function (j) { return opt(j.id, j.name, p.jar); }).join('') + '</select>' +
         '<span class="sp-whos">' + who.map(function (x) { return '<button type="button" class="sp-who' + (x.id === p.who ? ' on' : '') + '" data-act="sp-who" data-i="' + i + '" data-id="' + esc(x.id) + '" aria-label="' + esc(x.name) + ', phần ' + n + '" aria-pressed="' + (x.id === p.who ? 'true' : 'false') + '">' + av(x.id, 'sm') + '</button>'; }).join('') + '</span>' +
         '<button type="button" class="sp-del" data-act="sp-del" data-i="' + i + '" aria-label="Bỏ phần ' + n + '"' + (S.parts.length <= 2 ? ' disabled' : '') + '>×</button></div><div class="sp-cap"><span>' + esc(p.who === 'other' ? 'Trả hộ' : whoName(p.who)) + '</span><span class="sp-pct num"></span></div></div>';
     }).join('');
@@ -2258,7 +2284,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { if (g.getAttribute('data-close')) closeSheet(); go(g.getAttribute('data-go')); return; }
     var col = e.target.closest('[data-chart]'); if (col) { setReadout(col); return; }
-    var a = e.target.closest('[data-act]'); if (!a) { if (e.target === $('scrim')) closeSheet(); return; }
+    var a = e.target.closest('[data-act]'); if (!a) { if (e.target === $('scrim')) tryClose(); return; }
     var act = a.getAttribute('data-act'), id = a.getAttribute('data-id'), ids, ix;
     if (act === 'add-tx') openTx(null);
     else if (act === 'edit-tx') openTx(id);
@@ -2311,7 +2337,8 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     else if (act === 'bk-pick') { $('bkFile').value = ''; $('bkFile').click(); }
     else if (act === 'bk-cancel') { BK = null; render(); }
     else if (act === 'bk-restore') restoreData();
-    else if (act === 'close') closeSheet();
+    else if (act === 'close') tryClose();
+    else if (act === 'skip') { var vw = $('view'); vw.focus(); vw.scrollIntoView(); }
     else if (act === 'trend') {
       /* chi dung lai o Nhip chi, cac o khac cua Tong quan dung yen */
       S.trend = id === 'month' ? 'month' : 'day';
@@ -2364,7 +2391,8 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   document.addEventListener('input', function (e) {
     var id = e.target.id;
     if (e.target.matches && e.target.matches(MONEY_SEL)) fmtMoney(e.target);
-    if (id === 'fQ') { S.q = e.target.value; if (D) $('txList').innerHTML = txListHtml(); }
+    if (e.target.closest && e.target.closest('#scrim')) { S.dirty = true; S.closeArmed = false; }
+    if (id === 'fQ') { S.q = e.target.value; if (D) $('txList').innerHTML = txListHtml(); syncHash(); }
     else if (id === 'txAmt') { hint($('txAmtHint'), e.target.value); if (spOn()) spSum(); }
     else if (e.target.classList.contains('sp-name')) { var pnm = S.parts[+e.target.getAttribute('data-i')]; if (pnm) pnm.pn = e.target.value; }
     else if (e.target.classList.contains('sp-amt')) { var pi = S.parts[+e.target.getAttribute('data-i')]; if (pi) { pi.amt = e.target.value; spSum(); } }
@@ -2380,6 +2408,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     if (id === 'txJar') { S.jarTouched = true; jarChips(); return; } /* người dùng tự chọn hũ thì thôi gợi ý */
     if (e.target.classList.contains('fp')) e.target.classList.toggle('on', id === 'fSort' ? e.target.value === 'amt' : !!e.target.value);
     if (id === 'fWho') S.who = e.target.value; else if (id === 'fSort') S.sort = e.target.value; else if (id === 'fJar') S.jar = e.target.value; else if (id === 'fPay') S.pay = e.target.value;
+    if (e.target.classList.contains('fp')) syncHash();
     else if (e.target.name === 'theme') { setTheme(e.target.value); return; }
     else if (e.target.name === 'fs') { setFs(e.target.value); return; }
     else if (e.target.name === 'kind') { syncKind(); autoJar(); return; }
@@ -2389,7 +2418,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   document.addEventListener('mouseover', function (e) { var c = e.target.closest && e.target.closest('[data-chart]'); if (c) setReadout(c); });
   document.addEventListener('focusin', function (e) { var c = e.target.closest && e.target.closest('[data-chart]'); if (c) setReadout(c); });
   document.addEventListener('keydown', function (e) {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); return; } if (e.key === 'Escape' && !$('scrim').hidden) closeSheet(); });
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); return; } if (e.key === 'Escape' && !$('scrim').hidden) tryClose(); });
   $('txForm').addEventListener('submit', saveTx);
   $('jarForm').addEventListener('submit', saveJar);
   $('itemForm').addEventListener('submit', saveItem);
@@ -2453,7 +2482,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   $('payForm').addEventListener('submit', savePay);
   $('monthForm').addEventListener('submit', createMonth);
   $('assetForm').addEventListener('submit', saveAsset);
-  window.addEventListener('hashchange', function () { var v = location.hash.slice(1); if (!RENDER[v]) v = 'tong-quan'; if (v !== S.view) go(v); });
+  window.addEventListener('hashchange', function () { var r = readHash(), v = RENDER[r.view] ? r.view : 'tong-quan'; if (v === S.view && location.hash === hashOf(v)) return; hashFilters(r); go(v); });
 
   /* ---------- kết nối kho ---------- */
   function onErr() { status = 'error'; render(); }
@@ -2468,7 +2497,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
     if (unsubMonth) unsubMonth();
     dropPrev();
     if (S.range && id !== todayId()) S.range = false;
-    cur = id; RAW.month = null; S.jar = ''; S.day = null; build(); render();
+    var firstLoad = !cur; cur = id; RAW.month = null; if (!firstLoad) { S.jar = ''; S.day = null; syncHash(); } /* lần mở đầu giữ bộ lọc lấy từ địa chỉ trang */ build(); render();
     unsubMonth = db.doc('months/' + id).onSnapshot(function (snap) { RAW.month = snap.exists ? snap.data() : {}; refresh(); }, onErr);
     if (S.range) {
       /* 30 ngày gần nhất cần thêm dữ liệu của tháng liền trước */
@@ -2490,7 +2519,7 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   }
 
   function start() {
-    var v = location.hash.slice(1); S.view = RENDER[v] ? v : 'tong-quan';
+    var hr = readHash(), v = hr.view; S.view = RENDER[v] ? v : 'tong-quan'; hashFilters(hr); pageTitle();
     render();
     var slowTimer = setTimeout(function () { slow = true; if (!D) render(); }, 10000);
     var use = window.claude && window.claude.use ? window.claude.use('db') : Promise.resolve(null);
@@ -2514,7 +2543,9 @@ main { background: var(--bg); min-height: calc(100vh - 53px); min-height: calc(1
   function applyTheme() {
     var el = document.documentElement, v = THEME === 'auto' ? HOST_THEME : THEME;
     if (v) el.setAttribute('data-theme', v); else el.removeAttribute('data-theme');
+    try { var tm = document.querySelector('meta[name="theme-color"]'), bg = getComputedStyle(el).getPropertyValue('--bg').trim(); if (tm && bg) tm.setAttribute('content', bg); } catch (e) {}
   }
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { applyTheme(); }); } catch (e) {}
   function setTheme(v) {
     THEME = v === 'light' || v === 'dark' ? v : 'auto';
     try { if (THEME === 'auto') localStorage.removeItem('ttc-theme'); else localStorage.setItem('ttc-theme', THEME); } catch (e) {}
